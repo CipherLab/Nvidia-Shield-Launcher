@@ -3,43 +3,61 @@ package dev.mat.shieldlauncher.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mat.shieldlauncher.R
 import dev.mat.shieldlauncher.apps.InstalledApp
 import dev.mat.shieldlauncher.plex.ContinueItem
-import dev.mat.shieldlauncher.ui.theme.Background
+import dev.mat.shieldlauncher.weather.MINNEAPOLIS
+
+private val HomeBackground = Brush.linearGradient(listOf(Color(0xFF1B1F2A), Color(0xFF0E0F12), Color(0xFF0B0C0F)))
 
 @Composable
 fun HomeScreen(vm: HomeViewModel) {
     val apps by vm.apps.collectAsStateWithLifecycle()
     val installed by vm.installed.collectAsStateWithLifecycle()
+    val weather by vm.weather.collectAsStateWithLifecycle()
+    val nowPlaying by vm.nowPlaying.collectAsStateWithLifecycle()
+    val plex by vm.plex.collectAsStateWithLifecycle()
     var showAll by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<InstalledApp?>(null) }
     var adding by remember { mutableStateOf<InstalledApp?>(null) }
-    val plex by vm.plex.collectAsStateWithLifecycle()
     var focused by remember { mutableStateOf<ContinueItem?>(null) }
     var connecting by remember { mutableStateOf(false) }
+    val firstApp = remember { FocusRequester() }
 
     if (showAll) {
         AllAppsScreen(installed, vm.catalog, onAddToRow = { adding = it }, onBack = { showAll = false })
     } else {
-        Box(Modifier.fillMaxSize().background(Background)) {
-            Column(Modifier.padding(top = 200.dp)) {
-                ContinueRow(plex, onOpen = vm::openPlex, onConnect = { connecting = true }, onRetry = vm::refreshPlex, onFocus = { focused = it })
-                FocusedDetail(focused)
-                AppsRow(apps, vm.catalog, onEdit = { editing = it }, onAllApps = { showAll = true })
+        Box(Modifier.fillMaxSize().background(HomeBackground)) {
+            TopBar(weather, MINNEAPOLIS.name, Modifier.align(Alignment.TopStart))
+            Column(Modifier.align(Alignment.BottomStart).padding(bottom = 36.dp)) {
+                if (PLEX_ENABLED) {
+                    ContinueRow(plex, onOpen = vm::openPlex, onConnect = { connecting = true }, onRetry = vm::refreshPlex, onFocus = { focused = it })
+                    FocusedDetail(focused)
+                }
+                AppsRow(apps, vm.catalog, onEdit = { editing = it }, onAllApps = { showAll = true }, firstFocus = firstApp)
+                Spacer(Modifier.height(14.dp))
+                NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause)
             }
         }
+        LaunchedEffect(apps.isNotEmpty()) { if (apps.isNotEmpty()) runCatching { firstApp.requestFocus() } }
     }
 
     if (connecting) ConnectPlexDialog(vm.plexAuth, onToken = vm::signIn, onDone = { connecting = false })

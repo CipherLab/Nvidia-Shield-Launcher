@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +29,7 @@ fun AppsRow(
     onEdit: (InstalledApp) -> Unit,
     onAllApps: () -> Unit,
     modifier: Modifier = Modifier,
+    firstFocus: FocusRequester? = null,
 ) {
     Column(modifier) {
         RowTitle(stringResource(R.string.row_apps))
@@ -34,8 +37,11 @@ fun AppsRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(horizontal = EdgePad, vertical = 10.dp),
         ) {
-            items(apps, key = { it.packageName }) { app ->
-                AppTile(app, catalog, onClick = { catalog.launch(app.packageName) }, onLongClick = { onEdit(app) })
+            itemsIndexed(apps, key = { _, a -> a.packageName }) { i, app ->
+                AppTile(
+                    app, catalog, onClick = { catalog.launch(app.packageName) }, onLongClick = { onEdit(app) },
+                    modifier = if (i == 0 && firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier,
+                )
             }
             item(key = "all-apps") {
                 FocusTile(AppTileW, AppTileH, onClick = onAllApps) {

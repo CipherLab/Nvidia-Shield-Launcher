@@ -1,0 +1,84 @@
+package dev.mat.shieldlauncher.ui
+
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import dev.mat.shieldlauncher.R
+import dev.mat.shieldlauncher.ui.theme.TextPrimary
+import dev.mat.shieldlauncher.ui.theme.TextSecondary
+import dev.mat.shieldlauncher.weather.Weather
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** Big clock, date and today's weather (top-left); Settings (top-right). */
+@Composable
+fun TopBar(weather: Weather?, placeName: String, modifier: Modifier = Modifier) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(60_000 - now % 60_000)
+        }
+    }
+    val time = remember(now) { SimpleDateFormat("h:mm", Locale.getDefault()).format(Date(now)) }
+    val date = remember(now) { SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date(now)) }
+    val context = LocalContext.current
+
+    Row(modifier.fillMaxWidth().padding(start = EdgePad, end = EdgePad, top = 28.dp), verticalAlignment = Alignment.Top) {
+        Column(Modifier.weight(1f)) {
+            Text(time, fontSize = 76.sp, fontWeight = FontWeight.Light, color = TextPrimary, lineHeight = 80.sp)
+            Text(date, fontSize = 18.sp, color = TextSecondary)
+            if (weather != null) {
+                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("${weather.condition.glyph}  ${weather.temp}°", fontSize = 22.sp, color = TextPrimary)
+                    Text(
+                        stringResource(R.string.weather_high_low, weather.high, weather.low) + "  ·  " + placeName,
+                        fontSize = 15.sp, color = TextSecondary,
+                    )
+                }
+            }
+        }
+        Surface(
+            onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+            modifier = Modifier.size(40.dp),
+            shape = ClickableSurfaceDefaults.shape(CircleShape),
+            colors = ClickableSurfaceDefaults.colors(
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                focusedContainerColor = androidx.compose.ui.graphics.Color(0x33FFFFFF),
+                contentColor = TextSecondary,
+                focusedContentColor = TextPrimary,
+            ),
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("⚙", fontSize = 20.sp, style = MaterialTheme.typography.titleLarge)
+            }
+        }
+    }
+}

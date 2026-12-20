@@ -13,4 +13,5 @@
     <string name="plex_connect_failed">Couldn\'t connect. Trying again…</string>
     <string name="plex_unavailable">Plex unavailable</string>
     <string name="plex_unavailable_hint">Retrying…</string>
+    <string name="weather_high_low">H %1$d° · L %2$d°</string>
 </resources>

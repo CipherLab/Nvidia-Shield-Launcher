@@ -14,6 +14,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import dev.mat.shieldlauncher.media.NowPlaying
+import dev.mat.shieldlauncher.media.NowPlayingRepository
+import dev.mat.shieldlauncher.weather.Weather
+import dev.mat.shieldlauncher.weather.WeatherRepository
 import dev.mat.shieldlauncher.plex.ContinueItem
 import dev.mat.shieldlauncher.plex.ContinueWatchingRepository
 import dev.mat.shieldlauncher.plex.DataStoreTokenStore
@@ -27,6 +31,9 @@ import dev.mat.shieldlauncher.plex.discoverServer
 import dev.mat.shieldlauncher.plex.defaultHttp
 import dev.mat.shieldlauncher.plex.plexClientId
 import kotlinx.coroutines.runBlocking
+
+/** Plex continue-watching is parked until the server's home address is known (owner, 2026-12-20). */
+const val PLEX_ENABLED = false
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val catalog = AppCatalog(app)
@@ -51,8 +58,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private var session: PlexSession? = null
     private var rediscovering = false
 
+    val weather: StateFlow<Weather?> = WeatherRepository(http).weather
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val nowPlayingRepo = NowPlayingRepository(app).also { it.start() }
+    val nowPlaying: StateFlow<NowPlaying?> = nowPlayingRepo.state
+
     init {
-        viewModelScope.launch {
+        if (PLEX_ENABLED) viewModelScope.launch {
             session = sessions.get()?.also { plexApi.base = it.base }
             if (session == null) tokens.set(null) // a token without a known server: sign in again
             refreshPlex()
@@ -61,7 +73,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun refreshPlex() = continueRepo.refresh()
+    fun refreshPlex() { if (PLEX_ENABLED) continueRepo.refresh() }
+
+    fun openNowPlaying() { nowPlaying.value?.let { catalog.launch(it.packageName) } }
 
     private fun rediscover() {
         val s = session ?: return

@@ -19,8 +19,9 @@ data class PlexServer(
     val connections: List<PlexConnection>,
 ) {
     /** Home network first, then direct remote, then Plex's relay. */
-    fun candidateUris(): List<String> =
-        connections.sortedBy { if (it.relay) 2 else if (it.local) 0 else 1 }.map { it.uri }
+    fun candidateUris(lanFound: Map<String, String> = emptyMap()): List<String> =
+        listOfNotNull(lanFound[machineId]) +
+            connections.sortedBy { if (it.relay) 2 else if (it.local) 0 else 1 }.map { it.uri }
 }
 
 object PlexServers {

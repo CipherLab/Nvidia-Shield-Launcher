@@ -61,18 +61,26 @@ suspend fun plexClientId(context: Context): String {
  * Returns the session and the server's access token, or null when none answers.
  */
 suspend fun discoverServer(userToken: String, auth: PlexAuth, http: OkHttpClient, clientId: String): Pair<PlexSession, String>? {
-    val servers = auth.servers(userToken)
+    val servers = try { auth.servers(userToken) } catch (e: Exception) {
+        android.util.Log.w("ShieldPlex", "resources lookup failed: ${e.javaClass.simpleName} ${e.message}"); throw e
+    }
+    android.util.Log.i("ShieldPlex", "servers: ${servers.map { "${it.name} owned=${it.owned} conns=${it.connections.size}" }}")
+    val lan = Gdm.discover()
+    android.util.Log.i("ShieldPlex", "local discovery found ${lan.size} server(s)")
     return withContext(Dispatchers.IO) {
         val quick = http.newBuilder().connectTimeout(3, TimeUnit.SECONDS).readTimeout(4, TimeUnit.SECONDS).build()
         for (server in servers) {
-            for (uri in server.candidateUris()) {
+            for (uri in server.candidateUris(lan)) {
                 val ok = runCatching {
                     val req = Request.Builder().url("$uri/identity").apply {
                         plexHeaders(clientId).forEach { (k, v) -> header(k, v) }
                         header("X-Plex-Token", server.accessToken)
                     }.build()
-                    quick.newCall(req).execute().use { it.isSuccessful }
-                }.getOrDefault(false)
+                    quick.newCall(req).execute().use {
+                        android.util.Log.i("ShieldPlex", "try $uri -> HTTP ${it.code}"); it.isSuccessful
+                    }
+                }.onFailure { android.util.Log.i("ShieldPlex", "try $uri -> ${it.javaClass.simpleName} ${it.message}") }
+                    .getOrDefault(false)
                 if (ok) return@withContext PlexSession(userToken, uri, server.machineId) to server.accessToken
             }
         }
