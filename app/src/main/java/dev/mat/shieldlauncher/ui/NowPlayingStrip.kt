@@ -1,0 +1,68 @@
+package dev.mat.shieldlauncher.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import dev.mat.shieldlauncher.media.NowPlaying
+import dev.mat.shieldlauncher.ui.theme.TextPrimary
+import dev.mat.shieldlauncher.ui.theme.TextSecondary
+
+@Composable
+fun NowPlayingStrip(np: NowPlaying?, onOpen: () -> Unit, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    if (np == null) return
+    Row(modifier.padding(horizontal = EdgePad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Surface(
+            onClick = onOpen,
+            shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(24.dp)),
+            colors = ClickableSurfaceDefaults.colors(
+                containerColor = Color(0xFF1A1C21), focusedContainerColor = Color(0xFF2A2D35),
+                contentColor = TextPrimary, focusedContentColor = Color.White,
+            ),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
+        ) {
+            Row(Modifier.padding(6.dp).padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                np.art?.let {
+                    Image(it.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)))
+                } ?: Text("♪", fontSize = 18.sp, modifier = Modifier.padding(start = 10.dp))
+                Column(Modifier.width(280.dp)) {
+                    Text(np.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp)
+                    np.artist?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = TextSecondary) }
+                }
+            }
+        }
+        Surface(
+            onClick = onToggle,
+            modifier = Modifier.size(44.dp),
+            shape = ClickableSurfaceDefaults.shape(CircleShape),
+            colors = ClickableSurfaceDefaults.colors(
+                containerColor = Color(0xFF1A1C21), focusedContainerColor = Color.White,
+                contentColor = TextPrimary, focusedContentColor = Color.Black,
+            ),
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(if (np.isPlaying) "❚❚" else "▶", fontSize = 16.sp)
+            }
+        }
+    }
+}

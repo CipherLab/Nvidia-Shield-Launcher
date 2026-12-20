@@ -1,0 +1,120 @@
+package dev.mat.shieldlauncher.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.mat.shieldlauncher.R
+import dev.mat.shieldlauncher.CONTINUE_WATCHING_ENABLED
+import dev.mat.shieldlauncher.apps.InstalledApp
+import dev.mat.shieldlauncher.plex.ContinueItem
+import dev.mat.shieldlauncher.history.WatchEntry
+import dev.mat.shieldlauncher.history.WatchHistory
+import dev.mat.shieldlauncher.weather.MINNEAPOLIS
+
+private val HomeBackground = Brush.linearGradient(listOf(Color(0xFF1B1F2A), Color(0xFF0E0F12), Color(0xFF0B0C0F)))
+
+@Composable
+fun HomeScreen(vm: HomeViewModel) {
+    val apps by vm.apps.collectAsStateWithLifecycle()
+    val installed by vm.installed.collectAsStateWithLifecycle()
+    val weather by vm.weather.collectAsStateWithLifecycle()
+    val nowPlaying by vm.nowPlaying.collectAsStateWithLifecycle()
+    val plex by vm.plex.collectAsStateWithLifecycle()
+    var editing by remember { mutableStateOf<InstalledApp?>(null) }
+    var adding by remember { mutableStateOf<InstalledApp?>(null) }
+    var focused by remember { mutableStateOf<ContinueItem?>(null) }
+    var connecting by remember { mutableStateOf(false) }
+    val firstApp = remember { FocusRequester() }
+    val firstWatch = remember { FocusRequester() }
+    val history by vm.history.items.collectAsStateWithLifecycle()
+    val visibleHistory = remember(history) {
+        if (CONTINUE_WATCHING_ENABLED) WatchHistory.visible(history, System.currentTimeMillis()) else emptyList()
+    }
+    var focusedWatch by remember { mutableStateOf<WatchEntry?>(null) }
+    var editingWatch by remember { mutableStateOf<WatchEntry?>(null) }
+
+    if (vm.showAll) {
+        AllAppsScreen(installed, vm.catalog, onAddToRow = { adding = it }, onBack = { vm.showAll = false })
+    } else {
+        // Stacked top to bottom so the sections can never overlap.
+        Column(Modifier.fillMaxSize().background(HomeBackground)) {
+            TopBar(weather, MINNEAPOLIS.name)
+            Spacer(Modifier.weight(1f))
+            Column(Modifier.padding(bottom = 22.dp)) {
+                if (PLEX_ENABLED) {
+                    ContinueRow(plex, onOpen = vm::openPlex, onConnect = { connecting = true }, onRetry = vm::refreshPlex, onFocus = { focused = it })
+                    FocusedDetail(focused)
+                }
+                HistoryRow(
+                    visibleHistory, vm.history.artDir, vm.catalog,
+                    onOpen = vm::openHistory, onEdit = { editingWatch = it }, onFocus = { focusedWatch = it },
+                    firstFocus = firstWatch,
+                )
+                if (visibleHistory.isNotEmpty()) {
+                    HistoryDetail(focusedWatch, installed.firstOrNull { it.packageName == focusedWatch?.packageName }?.label)
+                    Spacer(Modifier.height(10.dp))
+                }
+                AppsRow(apps, vm.catalog, onEdit = { editing = it }, onAllApps = { vm.showAll = true }, firstFocus = firstApp)
+                Spacer(Modifier.height(14.dp))
+                NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause)
+            }
+        }
+        // Start on the first Continue watching card, or the first app when there's no history.
+        LaunchedEffect(apps.isNotEmpty(), visibleHistory.isNotEmpty()) {
+            runCatching { if (visibleHistory.isNotEmpty()) firstWatch.requestFocus() else if (apps.isNotEmpty()) firstApp.requestFocus() }
+        }
+    }
+
+    if (connecting) ConnectPlexDialog(vm.plexAuth, onToken = vm::signIn, onDone = { connecting = false })
+
+    editingWatch?.let { e ->
+        ActionDialog(
+            e.title,
+            listOf(
+                stringResource(R.string.open) to { vm.openHistory(e) },
+                stringResource(R.string.remove) to { vm.removeHistory(e) },
+            ),
+            onDismiss = { editingWatch = null },
+        )
+    }
+
+    editing?.let { app ->
+        ActionDialog(
+            app.label,
+            editOptions(
+                onLeft = { vm.moveApp(app.packageName, -1) },
+                onRight = { vm.moveApp(app.packageName, 1) },
+                onHide = { vm.hideApp(app.packageName) },
+            ),
+            onDismiss = { editing = null },
+        )
+    }
+    adding?.let { app ->
+        ActionDialog(
+            app.label,
+            listOf(
+                stringResource(R.string.open) to { vm.catalog.launch(app.packageName); Unit },
+                stringResource(R.string.add_to_row) to { vm.addApp(app.packageName); Unit },
+            ),
+            onDismiss = { adding = null },
+        )
+    }
+}

@@ -1,0 +1,9 @@
+{"MediaContainer":{"size":1,"Hub":[{"hubIdentifier":"home.continue","Metadata":[
+ {"ratingKey":"101","type":"episode","title":"The Lighthouse","grandparentTitle":"Harbour Lights","parentIndex":2,"index":5,
+  "duration":2760000,"viewOffset":1380000,"grandparentThumb":"/library/metadata/100/thumb/1","art":"/library/metadata/100/art/1"},
+ {"ratingKey":"202","type":"movie","title":"Paper Moons","year":2023,"duration":7200000,"viewOffset":2880000,
+  "thumb":"/library/metadata/202/thumb/1","art":"/library/metadata/202/art/1"},
+ {"ratingKey":"103","type":"episode","title":"Next One","grandparentTitle":"Harbour Lights","parentIndex":2,"index":6,
+  "duration":2700000,"art":"/library/metadata/100/art/1"},
+ {"ratingKey":"300","type":"track","title":"A Song","duration":200000}
+]}]}}
