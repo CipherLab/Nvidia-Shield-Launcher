@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mat.shieldlauncher.R
 import dev.mat.shieldlauncher.apps.InstalledApp
+import dev.mat.shieldlauncher.plex.ContinueItem
 import dev.mat.shieldlauncher.ui.theme.Background
 
 @Composable
@@ -25,16 +26,23 @@ fun HomeScreen(vm: HomeViewModel) {
     var showAll by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<InstalledApp?>(null) }
     var adding by remember { mutableStateOf<InstalledApp?>(null) }
+    val plex by vm.plex.collectAsStateWithLifecycle()
+    var focused by remember { mutableStateOf<ContinueItem?>(null) }
+    var connecting by remember { mutableStateOf(false) }
 
     if (showAll) {
         AllAppsScreen(installed, vm.catalog, onAddToRow = { adding = it }, onBack = { showAll = false })
     } else {
         Box(Modifier.fillMaxSize().background(Background)) {
-            Column(Modifier.padding(top = 300.dp)) {
+            Column(Modifier.padding(top = 200.dp)) {
+                ContinueRow(plex, onOpen = vm::openPlex, onConnect = { connecting = true }, onRetry = vm::refreshPlex, onFocus = { focused = it })
+                FocusedDetail(focused)
                 AppsRow(apps, vm.catalog, onEdit = { editing = it }, onAllApps = { showAll = true })
             }
         }
     }
+
+    if (connecting) ConnectPlexDialog(vm.plexAuth, onToken = vm::signIn, onDone = { connecting = false })
 
     editing?.let { app ->
         ActionDialog(

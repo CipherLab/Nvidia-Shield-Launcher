@@ -12,7 +12,6 @@ class ContinueWatchingRepository(
     private val api: PlexApi,
     private val tokens: TokenStore,
     private val scope: CoroutineScope,
-    private val base: String,
     initial: PlexState = PlexState.Ready(emptyList()),
 ) {
     private val _state = MutableStateFlow(initial)
@@ -40,7 +39,7 @@ class ContinueWatchingRepository(
                 if (e.code != 404) throw e
                 api.get("/library/onDeck", token)
             }
-            _state.value = PlexState.Ready(PlexParser.parseHub(body, base, token))
+            _state.value = PlexState.Ready(PlexParser.parseHub(body, api.base, token))
             REFRESH_MS
         } catch (e: PlexHttpException) {
             if (e.code == 401) {

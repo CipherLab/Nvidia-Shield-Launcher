@@ -4,14 +4,46 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.mat.shieldlauncher.data.launcherPrefs
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 
+private val serverTokenKey = stringPreferencesKey("plex_token")
+private val userTokenKey = stringPreferencesKey("plex_user_token")
+private val baseKey = stringPreferencesKey("plex_base")
+private val machineKey = stringPreferencesKey("plex_machine")
+
+/** The server access token used for every request to the server. */
 class DataStoreTokenStore(private val context: Context) : TokenStore {
-    private val key = stringPreferencesKey("plex_token")
-    override suspend fun get(): String? = context.launcherPrefs.data.first()[key]
+    override suspend fun get(): String? = context.launcherPrefs.data.first()[serverTokenKey]
     override suspend fun set(token: String?) {
-        context.launcherPrefs.edit { if (token == null) it.remove(key) else it[key] = token }
+        context.launcherPrefs.edit {
+            if (token == null) { it.remove(serverTokenKey); it.remove(userTokenKey) } else it[serverTokenKey] = token
+        }
+    }
+}
+
+data class PlexSession(val userToken: String, val base: String, val machineId: String)
+
+class PlexSessionStore(private val context: Context) {
+    suspend fun get(): PlexSession? {
+        val p = context.launcherPrefs.data.first()
+        val user = p[userTokenKey] ?: return null
+        val base = p[baseKey] ?: return null
+        val machine = p[machineKey] ?: return null
+        return PlexSession(user, base, machine)
+    }
+    suspend fun set(s: PlexSession, serverToken: String) {
+        context.launcherPrefs.edit {
+            it[userTokenKey] = s.userToken
+            it[baseKey] = s.base
+            it[machineKey] = s.machineId
+            it[serverTokenKey] = serverToken
+        }
     }
 }
 
@@ -25,17 +57,25 @@ suspend fun plexClientId(context: Context): String {
 }
 
 /**
- * Stores a token that works against the local server: the user's own token if the
- * server accepts it, otherwise the server's access token from plex.tv.
+ * Finds the owner's server through plex.tv and the first of its addresses that answers.
+ * Returns the session and the server's access token, or null when none answers.
  */
-suspend fun completeSignIn(userToken: String, auth: PlexAuth, api: PlexApi, tokens: TokenStore): Boolean {
-    val works: suspend (String) -> Boolean = { t ->
-        try { api.get("/hubs/continueWatching", t); true } catch (e: PlexHttpException) { e.code == 404 }
+suspend fun discoverServer(userToken: String, auth: PlexAuth, http: OkHttpClient, clientId: String): Pair<PlexSession, String>? {
+    val servers = auth.servers(userToken)
+    return withContext(Dispatchers.IO) {
+        val quick = http.newBuilder().connectTimeout(3, TimeUnit.SECONDS).readTimeout(4, TimeUnit.SECONDS).build()
+        for (server in servers) {
+            for (uri in server.candidateUris()) {
+                val ok = runCatching {
+                    val req = Request.Builder().url("$uri/identity").apply {
+                        plexHeaders(clientId).forEach { (k, v) -> header(k, v) }
+                        header("X-Plex-Token", server.accessToken)
+                    }.build()
+                    quick.newCall(req).execute().use { it.isSuccessful }
+                }.getOrDefault(false)
+                if (ok) return@withContext PlexSession(userToken, uri, server.machineId) to server.accessToken
+            }
+        }
+        null
     }
-    val token = when {
-        works(userToken) -> userToken
-        else -> auth.serverToken(userToken)?.takeIf { works(it) }
-    } ?: return false
-    tokens.set(token)
-    return true
 }

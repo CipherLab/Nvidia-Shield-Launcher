@@ -20,5 +20,9 @@ class MainActivity : ComponentActivity() {
         })
         setContent { ShieldTheme { HomeScreen(vm) } }
     }
-}
 
+    override fun onResume() {
+        super.onResume()
+        vm.refreshPlex()
+    }
+}

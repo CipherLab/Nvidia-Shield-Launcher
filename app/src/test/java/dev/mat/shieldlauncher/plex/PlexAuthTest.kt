@@ -38,14 +38,16 @@ class PlexAuthTest {
     }
 
     @Test
-    fun `serverToken picks the server resource`() = runTest {
+    fun `servers fetches resources with the user token`() = runTest {
         server.enqueue(MockResponse().setBody("""[
-          {"name":"Phone","provides":"client,player","accessToken":"nope","connections":[]},
-          {"name":"SHIELD","provides":"server","accessToken":"srv-tok","connections":[{"local":true,"address":"192.168.2.4"}]}
+          {"name":"Phone","provides":"client,player","clientIdentifier":"c1","accessToken":"nope","connections":[]},
+          {"name":"SHIELD","provides":"server","clientIdentifier":"m1","accessToken":"srv-tok","owned":true,
+           "connections":[{"uri":"http://10.0.0.5:32400","local":true}]}
         ]"""))
-        assertEquals("srv-tok", auth.serverToken("user-tok"))
+        val servers = auth.servers("user-tok")
+        assertEquals(listOf("srv-tok"), servers.map { it.accessToken })
         val req = server.takeRequest()
-        assertEquals("/api/v2/resources?includeHttps=1", req.path)
+        assertEquals("/api/v2/resources?includeHttps=1&includeRelay=1", req.path)
         assertEquals("user-tok", req.getHeader("X-Plex-Token"))
     }
 }

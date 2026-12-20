@@ -25,6 +25,8 @@ class PlexHttpException(val code: Int) : Exception("Plex HTTP $code")
 
 /** Raw GET against the local Plex server; throws [PlexHttpException] or IOException. */
 interface PlexApi {
+    /** The server's base URL, used for artwork links too. */
+    val base: String
     suspend fun get(path: String, token: String): String
 }
 

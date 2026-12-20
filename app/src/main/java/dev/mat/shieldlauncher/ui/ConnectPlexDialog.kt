@@ -45,7 +45,7 @@ fun ConnectPlexDialog(
             while (System.currentTimeMillis() < p.expiresAtMillis) {
                 delay(2_000)
                 val token = runCatching { auth.poll(p) }.getOrNull() ?: continue
-                if (onToken(token)) { onDone(); return@LaunchedEffect }
+                if (runCatching { onToken(token) }.getOrDefault(false)) { onDone(); return@LaunchedEffect }
                 failed = true
                 break
             }

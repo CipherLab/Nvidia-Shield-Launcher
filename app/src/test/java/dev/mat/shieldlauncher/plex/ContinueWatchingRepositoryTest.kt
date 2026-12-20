@@ -17,6 +17,7 @@ private class MemTokens(var token: String?) : TokenStore {
 }
 
 private class FakeApi(vararg responses: () -> String) : PlexApi {
+    override val base = BASE
     val queue = ArrayDeque(responses.toList())
     val paths = mutableListOf<String>()
     override suspend fun get(path: String, token: String): String {
@@ -28,7 +29,7 @@ private class FakeApi(vararg responses: () -> String) : PlexApi {
 @OptIn(ExperimentalCoroutinesApi::class)
 class ContinueWatchingRepositoryTest {
     private fun TestScope.repo(api: PlexApi, tokens: TokenStore) =
-        ContinueWatchingRepository(api, tokens, backgroundScope, BASE)
+        ContinueWatchingRepository(api, tokens, backgroundScope)
 
     @Test
     fun `no token reports SignedOut`() = runTest {

@@ -14,6 +14,19 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import dev.mat.shieldlauncher.plex.ContinueItem
+import dev.mat.shieldlauncher.plex.ContinueWatchingRepository
+import dev.mat.shieldlauncher.plex.DataStoreTokenStore
+import dev.mat.shieldlauncher.plex.PlexAuth
+import dev.mat.shieldlauncher.plex.PlexClient
+import dev.mat.shieldlauncher.plex.PlexLauncher
+import dev.mat.shieldlauncher.plex.PlexState
+import dev.mat.shieldlauncher.plex.PlexSession
+import dev.mat.shieldlauncher.plex.PlexSessionStore
+import dev.mat.shieldlauncher.plex.discoverServer
+import dev.mat.shieldlauncher.plex.defaultHttp
+import dev.mat.shieldlauncher.plex.plexClientId
+import kotlinx.coroutines.runBlocking
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val catalog = AppCatalog(app)
@@ -25,6 +38,56 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val apps: StateFlow<List<InstalledApp>> =
         combine(rowStore.prefs, installed) { prefs, inst -> AppRowModel.visibleRow(prefs, inst) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val http = defaultHttp()
+    private val clientId = runBlocking { plexClientId(app) }
+    private val tokens = DataStoreTokenStore(app)
+    private val sessions = PlexSessionStore(app)
+    private val plexApi = PlexClient(http, clientId)
+    val plexAuth = PlexAuth(http, clientId)
+    private val plexLauncher = PlexLauncher(app)
+    private val continueRepo = ContinueWatchingRepository(plexApi, tokens, viewModelScope)
+    val plex: StateFlow<PlexState> = continueRepo.state
+    private var session: PlexSession? = null
+    private var rediscovering = false
+
+    init {
+        viewModelScope.launch {
+            session = sessions.get()?.also { plexApi.base = it.base }
+            if (session == null) tokens.set(null) // a token without a known server: sign in again
+            refreshPlex()
+            // The server's address can change: look it up again when it's unreachable.
+            plex.collect { if (it == PlexState.Unavailable) rediscover() }
+        }
+    }
+
+    fun refreshPlex() = continueRepo.refresh()
+
+    private fun rediscover() {
+        val s = session ?: return
+        if (rediscovering) return
+        rediscovering = true
+        viewModelScope.launch {
+            runCatching { discoverServer(s.userToken, plexAuth, http, clientId) }.getOrNull()?.let { (found, token) ->
+                if (found.base != s.base) {
+                    sessions.set(found, token); session = found; plexApi.base = found.base; refreshPlex()
+                }
+            }
+            rediscovering = false
+        }
+    }
+
+    /** Called with the user's token from the link-code sign-in. */
+    suspend fun signIn(userToken: String): Boolean {
+        val (found, token) = runCatching { discoverServer(userToken, plexAuth, http, clientId) }.getOrNull() ?: return false
+        sessions.set(found, token)
+        session = found
+        plexApi.base = found.base
+        refreshPlex()
+        return true
+    }
+
+    fun openPlex(item: ContinueItem) = plexLauncher.open(item, session?.machineId)
 
     private fun editRow(change: (AppRowPrefs) -> AppRowPrefs) = viewModelScope.launch {
         rowStore.save(change(rowStore.prefs.first() ?: AppRowModel.defaults()))

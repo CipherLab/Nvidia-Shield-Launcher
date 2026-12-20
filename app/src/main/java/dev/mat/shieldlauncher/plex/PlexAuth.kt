@@ -3,11 +3,8 @@ package dev.mat.shieldlauncher.plex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -51,12 +48,7 @@ class PlexAuth(
     suspend fun poll(pin: Pin): String? =
         json.parseToJsonElement(call("/api/v2/pins/${pin.id}")).jsonObject.str("authToken")?.takeIf { it.isNotBlank() }
 
-    /** Access token for the owner's server that has a local connection (for non-admin accounts). */
-    suspend fun serverToken(userToken: String): String? {
-        val list = json.parseToJsonElement(call("/api/v2/resources?includeHttps=1", token = userToken)).jsonArray
-        return list.map { it.jsonObject }.firstOrNull { r ->
-            r.str("provides")?.split(',')?.contains("server") == true &&
-                (r["connections"] as? JsonArray).orEmpty().any { it.jsonObject["local"]?.jsonPrimitive?.booleanOrNull == true }
-        }?.str("accessToken")
-    }
+    /** The account's servers and their addresses, owned first. */
+    suspend fun servers(userToken: String): List<PlexServer> =
+        PlexServers.parse(call("/api/v2/resources?includeHttps=1&includeRelay=1", token = userToken))
 }
