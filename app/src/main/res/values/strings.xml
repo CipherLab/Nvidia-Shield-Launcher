@@ -8,4 +8,9 @@
     <string name="hide">Hide from row</string>
     <string name="add_to_row">Add to row</string>
     <string name="open">Open</string>
+    <string name="plex_connect_title">Connect Plex</string>
+    <string name="plex_connect_hint">On your phone or computer, go to plex.tv/link and enter</string>
+    <string name="plex_connect_failed">Couldn\'t connect. Trying again…</string>
+    <string name="plex_unavailable">Plex unavailable</string>
+    <string name="plex_unavailable_hint">Retrying…</string>
 </resources>
