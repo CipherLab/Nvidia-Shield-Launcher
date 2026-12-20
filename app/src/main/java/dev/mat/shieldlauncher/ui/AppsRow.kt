@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -33,7 +35,11 @@ fun AppsRow(
 ) {
     Column(modifier) {
         RowTitle(stringResource(R.string.row_apps))
+        val listState = rememberLazyListState()
+        // Open at the start of the row, whatever focus did while the screen was loading.
+        LaunchedEffect(apps.size) { listState.scrollToItem(0) }
         LazyRow(
+            state = listState,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(horizontal = EdgePad, vertical = 10.dp),
         ) {

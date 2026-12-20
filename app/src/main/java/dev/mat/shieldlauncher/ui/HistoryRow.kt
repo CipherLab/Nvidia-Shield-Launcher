@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -45,6 +47,7 @@ fun HistoryRow(
     onEdit: (WatchEntry) -> Unit,
     onFocus: (WatchEntry?) -> Unit,
     modifier: Modifier = Modifier,
+    firstFocus: FocusRequester? = null,
 ) {
     if (items.isEmpty()) return
     Column(modifier) {
@@ -53,11 +56,12 @@ fun HistoryRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(horizontal = EdgePad, vertical = 10.dp),
         ) {
-            items(items, key = { "${it.packageName}/${it.title}" }) { e ->
+            itemsIndexed(items, key = { _, it -> "${it.packageName}/${it.title}" }) { i, e ->
+                val base = if (i == 0 && firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier
                 HistoryCard(
                     e, artDir, catalog,
                     onClick = { onOpen(e) }, onLongClick = { onEdit(e) },
-                    modifier = Modifier.onFocusChanged { if (it.isFocused) onFocus(e) },
+                    modifier = base.onFocusChanged { if (it.isFocused) onFocus(e) },
                 )
             }
         }

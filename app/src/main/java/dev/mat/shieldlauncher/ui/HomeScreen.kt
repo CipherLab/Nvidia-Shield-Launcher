@@ -42,6 +42,7 @@ fun HomeScreen(vm: HomeViewModel) {
     var focused by remember { mutableStateOf<ContinueItem?>(null) }
     var connecting by remember { mutableStateOf(false) }
     val firstApp = remember { FocusRequester() }
+    val firstWatch = remember { FocusRequester() }
     val history by vm.history.items.collectAsStateWithLifecycle()
     val visibleHistory = remember(history) { WatchHistory.visible(history, System.currentTimeMillis()) }
     var focusedWatch by remember { mutableStateOf<WatchEntry?>(null) }
@@ -62,6 +63,7 @@ fun HomeScreen(vm: HomeViewModel) {
                 HistoryRow(
                     visibleHistory, vm.history.artDir, vm.catalog,
                     onOpen = vm::openHistory, onEdit = { editingWatch = it }, onFocus = { focusedWatch = it },
+                    firstFocus = firstWatch,
                 )
                 if (visibleHistory.isNotEmpty()) {
                     HistoryDetail(focusedWatch, installed.firstOrNull { it.packageName == focusedWatch?.packageName }?.label)
@@ -72,7 +74,10 @@ fun HomeScreen(vm: HomeViewModel) {
                 NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause)
             }
         }
-        LaunchedEffect(apps.isNotEmpty()) { if (apps.isNotEmpty()) runCatching { firstApp.requestFocus() } }
+        // Start on the first Continue watching card, or the first app when there's no history.
+        LaunchedEffect(apps.isNotEmpty(), visibleHistory.isNotEmpty()) {
+            runCatching { if (visibleHistory.isNotEmpty()) firstWatch.requestFocus() else if (apps.isNotEmpty()) firstApp.requestFocus() }
+        }
     }
 
     if (connecting) ConnectPlexDialog(vm.plexAuth, onToken = vm::signIn, onDone = { connecting = false })
