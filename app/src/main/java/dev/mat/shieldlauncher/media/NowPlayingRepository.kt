@@ -81,7 +81,8 @@ class NowPlayingRepository(context: Context, private val onSnapshot: (SessionSna
 
     private val tick = object : Runnable {
         override fun run() {
-            snapshotAll()
+            update() // also lets a long-paused session time out
+
             handler.postDelayed(this, 60_000)
         }
     }
