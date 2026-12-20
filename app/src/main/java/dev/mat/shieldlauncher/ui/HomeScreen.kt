@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mat.shieldlauncher.R
+import dev.mat.shieldlauncher.CONTINUE_WATCHING_ENABLED
 import dev.mat.shieldlauncher.apps.InstalledApp
 import dev.mat.shieldlauncher.plex.ContinueItem
 import dev.mat.shieldlauncher.history.WatchEntry
@@ -44,7 +45,9 @@ fun HomeScreen(vm: HomeViewModel) {
     val firstApp = remember { FocusRequester() }
     val firstWatch = remember { FocusRequester() }
     val history by vm.history.items.collectAsStateWithLifecycle()
-    val visibleHistory = remember(history) { WatchHistory.visible(history, System.currentTimeMillis()) }
+    val visibleHistory = remember(history) {
+        if (CONTINUE_WATCHING_ENABLED) WatchHistory.visible(history, System.currentTimeMillis()) else emptyList()
+    }
     var focusedWatch by remember { mutableStateOf<WatchEntry?>(null) }
     var editingWatch by remember { mutableStateOf<WatchEntry?>(null) }
 
