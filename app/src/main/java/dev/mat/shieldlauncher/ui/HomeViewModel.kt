@@ -14,6 +14,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.mat.shieldlauncher.media.NowPlaying
 import dev.mat.shieldlauncher.media.NowPlayingRepository
 import dev.mat.shieldlauncher.weather.Weather
@@ -47,20 +51,32 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val http = defaultHttp()
-    private val clientId = runBlocking { plexClientId(app) }
+    private val clientId by lazy { runBlocking { plexClientId(app) } }
     private val tokens = DataStoreTokenStore(app)
     private val sessions = PlexSessionStore(app)
-    private val plexApi = PlexClient(http, clientId)
-    val plexAuth = PlexAuth(http, clientId)
+    private val plexApi by lazy { PlexClient(http, clientId) }
+    val plexAuth by lazy { PlexAuth(http, clientId) }
     private val plexLauncher = PlexLauncher(app)
-    private val continueRepo = ContinueWatchingRepository(plexApi, tokens, viewModelScope)
-    val plex: StateFlow<PlexState> = continueRepo.state
+    private val continueRepo by lazy { ContinueWatchingRepository(plexApi, tokens, viewModelScope) }
+    val plex: StateFlow<PlexState> = if (PLEX_ENABLED) continueRepo.state else MutableStateFlow(PlexState.Ready(emptyList()))
     private var session: PlexSession? = null
     private var rediscovering = false
 
     val weather: StateFlow<Weather?> = WeatherRepository(http).weather
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val nowPlayingRepo = NowPlayingRepository(app).also { it.start() }
+
+    /** Whether the All apps grid is showing; Home always closes it. */
+    var showAll by mutableStateOf(false)
+
+    fun onHome() { showAll = false }
+
+    fun onResume() {
+        nowPlayingRepo.start()
+        refreshPlex()
+    }
+
+    override fun onCleared() = nowPlayingRepo.stop()
     val nowPlaying: StateFlow<NowPlaying?> = nowPlayingRepo.state
 
     init {
@@ -107,7 +123,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         rowStore.save(change(rowStore.prefs.first() ?: AppRowModel.defaults()))
     }
 
-    fun moveApp(pkg: String, delta: Int) = editRow { AppRowModel.move(it, pkg, delta) }
+    fun moveApp(pkg: String, delta: Int) = editRow { AppRowModel.move(it, pkg, delta, installed.value.map { a -> a.packageName }.toSet()) }
     fun hideApp(pkg: String) = editRow { AppRowModel.hide(it, pkg) }
     fun addApp(pkg: String) = editRow { AppRowModel.add(it, pkg) }
 }

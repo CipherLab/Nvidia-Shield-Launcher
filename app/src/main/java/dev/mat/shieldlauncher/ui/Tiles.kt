@@ -8,7 +8,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import dev.mat.shieldlauncher.apps.TileArt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -17,7 +23,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
@@ -64,15 +69,26 @@ fun FocusTile(
 
 @Composable
 fun AppTile(app: InstalledApp, catalog: AppCatalog, onClick: () -> Unit, onLongClick: (() -> Unit)?, modifier: Modifier = Modifier) {
-    val bitmap = remember(app.packageName) {
-        catalog.banner(app.packageName)?.toBitmap(320, 180)?.asImageBitmap()
+    val art by produceState<TileArt?>(null, app.packageName) {
+        value = withContext(Dispatchers.IO) { catalog.tileArt(app.packageName) }
     }
     FocusTile(AppTileW, AppTileH, onClick, modifier, onLongClick) {
-        if (bitmap != null) {
-            Image(bitmap, contentDescription = app.label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        } else {
-            Box(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
-                Text(app.label, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+        val a = art
+        when {
+            a != null && a.isBanner -> Image(
+                a.bitmap.asImageBitmap(), contentDescription = app.label,
+                contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+            )
+            else -> Column(
+                Modifier.fillMaxSize().padding(8.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (a != null) Image(a.bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.size(40.dp))
+                Text(
+                    app.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp),
+                )
             }
         }
     }

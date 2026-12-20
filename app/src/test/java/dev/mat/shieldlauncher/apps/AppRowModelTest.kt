@@ -28,7 +28,7 @@ class AppRowModelTest {
     fun `uninstalled pick is skipped but kept`() {
         val prefs = AppRowPrefs(listOf("a", "b", "c"), emptySet())
         assertEquals(listOf("a", "c"), AppRowModel.visibleRow(prefs, listOf(app("a"), app("c"))).map { it.packageName })
-        assertEquals(listOf("a", "c", "b"), AppRowModel.move(prefs, "c", -1).picks)
+        assertEquals(listOf("c", "a", "b"), AppRowModel.move(prefs, "c", -1, setOf("a", "c")).picks)
     }
 
     @Test
@@ -44,7 +44,15 @@ class AppRowModelTest {
     @Test
     fun `move clamps at ends`() {
         val prefs = AppRowPrefs(listOf("a", "b"), emptySet())
-        assertEquals(listOf("a", "b"), AppRowModel.move(prefs, "a", -1).picks)
-        assertEquals(listOf("a", "b"), AppRowModel.move(prefs, "b", 1).picks)
+        assertEquals(listOf("a", "b"), AppRowModel.move(prefs, "a", -1, setOf("a", "b")).picks)
+        assertEquals(listOf("a", "b"), AppRowModel.move(prefs, "b", 1, setOf("a", "b")).picks)
+    }
+
+    @Test
+    fun `move steps past hidden and uninstalled picks to the next visible tile`() {
+        val prefs = AppRowPrefs(listOf("a", "x", "b", "h", "c"), setOf("h"))
+        val installed = setOf("a", "b", "c", "h")
+        assertEquals(listOf("a", "x", "h", "c", "b"), AppRowModel.move(prefs, "b", 1, installed).picks)
+        assertEquals(listOf("b", "a", "x", "h", "c"), AppRowModel.move(prefs, "b", -1, installed).picks)
     }
 }

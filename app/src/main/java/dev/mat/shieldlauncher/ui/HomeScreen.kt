@@ -35,15 +35,14 @@ fun HomeScreen(vm: HomeViewModel) {
     val weather by vm.weather.collectAsStateWithLifecycle()
     val nowPlaying by vm.nowPlaying.collectAsStateWithLifecycle()
     val plex by vm.plex.collectAsStateWithLifecycle()
-    var showAll by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<InstalledApp?>(null) }
     var adding by remember { mutableStateOf<InstalledApp?>(null) }
     var focused by remember { mutableStateOf<ContinueItem?>(null) }
     var connecting by remember { mutableStateOf(false) }
     val firstApp = remember { FocusRequester() }
 
-    if (showAll) {
-        AllAppsScreen(installed, vm.catalog, onAddToRow = { adding = it }, onBack = { showAll = false })
+    if (vm.showAll) {
+        AllAppsScreen(installed, vm.catalog, onAddToRow = { adding = it }, onBack = { vm.showAll = false })
     } else {
         Box(Modifier.fillMaxSize().background(HomeBackground)) {
             TopBar(weather, MINNEAPOLIS.name, Modifier.align(Alignment.TopStart))
@@ -52,7 +51,7 @@ fun HomeScreen(vm: HomeViewModel) {
                     ContinueRow(plex, onOpen = vm::openPlex, onConnect = { connecting = true }, onRetry = vm::refreshPlex, onFocus = { focused = it })
                     FocusedDetail(focused)
                 }
-                AppsRow(apps, vm.catalog, onEdit = { editing = it }, onAllApps = { showAll = true }, firstFocus = firstApp)
+                AppsRow(apps, vm.catalog, onEdit = { editing = it }, onAllApps = { vm.showAll = true }, firstFocus = firstApp)
                 Spacer(Modifier.height(14.dp))
                 NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause)
             }

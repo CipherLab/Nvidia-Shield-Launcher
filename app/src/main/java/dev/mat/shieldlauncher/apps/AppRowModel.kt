@@ -25,14 +25,17 @@ object AppRowModel {
         return p.picks.filterNot { it in p.hidden }.mapNotNull { byPkg[it] }
     }
 
-    fun move(prefs: AppRowPrefs, pkg: String, delta: Int): AppRowPrefs {
-        val from = prefs.picks.indexOf(pkg)
+    /** Moves [pkg] past its visible neighbour, skipping hidden and uninstalled picks. */
+    fun move(prefs: AppRowPrefs, pkg: String, delta: Int, installed: Set<String>): AppRowPrefs {
+        val visible = prefs.picks.filter { it in installed && it !in prefs.hidden }
+        val from = visible.indexOf(pkg)
         if (from < 0) return prefs
-        val to = (from + delta).coerceIn(0, prefs.picks.lastIndex)
+        val to = (from + delta).coerceIn(0, visible.lastIndex)
         if (to == from) return prefs
-        val list = prefs.picks.toMutableList()
-        list.removeAt(from)
-        list.add(to, pkg)
+        val neighbour = visible[to]
+        val list = prefs.picks.filterNot { it == pkg }.toMutableList()
+        val at = list.indexOf(neighbour)
+        list.add(if (delta > 0) at + 1 else at, pkg)
         return prefs.copy(picks = list)
     }
 

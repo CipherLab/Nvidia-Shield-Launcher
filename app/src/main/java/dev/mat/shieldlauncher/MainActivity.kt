@@ -23,6 +23,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        vm.refreshPlex()
+        vm.onResume()
+    }
+
+    /** Pressing Home while already home (singleTask) returns to the main screen. */
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        vm.onHome()
     }
 }

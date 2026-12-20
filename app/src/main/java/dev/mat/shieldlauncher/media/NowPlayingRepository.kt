@@ -39,11 +39,23 @@ class NowPlayingRepository(context: Context) {
         override fun onSessionDestroyed() = update()
     }
 
+    private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { setControllers(it.orEmpty()) }
+    private var started = false
+
+    /** Starts listening if access has been granted; safe to call again (e.g. on every resume). */
     fun start() {
-        runCatching {
-            manager.addOnActiveSessionsChangedListener({ setControllers(it.orEmpty()) }, component, handler)
+        if (started) return
+        started = runCatching {
+            manager.addOnActiveSessionsChangedListener(sessionsListener, component, handler)
             setControllers(manager.getActiveSessions(component))
-        }
+        }.isSuccess
+    }
+
+    fun stop() {
+        if (!started) return
+        runCatching { manager.removeOnActiveSessionsChangedListener(sessionsListener) }
+        setControllers(emptyList())
+        started = false
     }
 
     private fun setControllers(list: List<MediaController>) {

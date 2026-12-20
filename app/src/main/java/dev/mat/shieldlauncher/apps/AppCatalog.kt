@@ -4,10 +4,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.graphics.drawable.Drawable
+import android.graphics.Bitmap
+import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+
+data class TileArt(val bitmap: Bitmap, val isBanner: Boolean)
 
 /** Installed apps with a TV launch screen, from PackageManager. */
 class AppCatalog(private val context: Context) {
@@ -23,10 +26,22 @@ class AppCatalog(private val context: Context) {
             .sortedBy { it.label.lowercase() }
     }
 
-    fun banner(pkg: String): Drawable? = runCatching {
-        pm.getApplicationBanner(pkg) ?: pm.getLeanbackLaunchIntentForPackage(pkg)?.let { pm.getActivityBanner(it) }
-            ?: pm.getApplicationIcon(pkg)
-    }.getOrNull()
+    private val artCache = android.util.LruCache<String, TileArt>(48)
+
+    /** Banner if the app has one, otherwise its icon. Call off the main thread. */
+    fun tileArt(pkg: String): TileArt? {
+        artCache.get(pkg)?.let { return it }
+        val art = runCatching {
+            val banner = pm.getApplicationBanner(pkg)
+                ?: pm.getLeanbackLaunchIntentForPackage(pkg)?.let { pm.getActivityBanner(it) }
+            if (banner != null) TileArt(banner.toBitmap(320, 180), isBanner = true)
+            else TileArt(pm.getApplicationIcon(pkg).toBitmap(128, 128), isBanner = false)
+        }.getOrNull()
+        art?.let { artCache.put(pkg, it) }
+        return art
+    }
+
+    fun clearArt() = artCache.evictAll()
 
     fun launch(pkg: String): Boolean {
         val intent = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg) ?: return false
@@ -37,7 +52,7 @@ class AppCatalog(private val context: Context) {
     fun changes(): Flow<List<InstalledApp>> = callbackFlow {
         trySend(installed())
         val receiver = object : BroadcastReceiver() {
-            override fun onReceive(c: Context?, i: Intent?) { trySend(installed()) }
+            override fun onReceive(c: Context?, i: Intent?) { clearArt(); trySend(installed()) }
         }
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
