@@ -51,16 +51,16 @@ fun TopBar(weather: Weather?, placeName: String, modifier: Modifier = Modifier) 
     val date = remember(now) { SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date(now)) }
     val context = LocalContext.current
 
-    Row(modifier.fillMaxWidth().padding(start = EdgePad, end = EdgePad, top = 28.dp), verticalAlignment = Alignment.Top) {
-        Column(Modifier.weight(1f)) {
-            Text(time, fontSize = 76.sp, fontWeight = FontWeight.Light, color = TextPrimary, lineHeight = 80.sp)
-            Text(date, fontSize = 18.sp, color = TextSecondary)
+    Row(modifier.fillMaxWidth().padding(start = EdgePad, end = EdgePad, top = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(time, fontSize = 64.sp, fontWeight = FontWeight.Light, color = TextPrimary, lineHeight = 68.sp)
+        Column(Modifier.weight(1f).padding(start = 20.dp)) {
+            Text(date, fontSize = 17.sp, color = TextSecondary)
             if (weather != null) {
-                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("${weather.condition.glyph}  ${weather.temp}°", fontSize = 22.sp, color = TextPrimary)
+                Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("${weather.condition.glyph}  ${weather.temp}°", fontSize = 19.sp, color = TextPrimary)
                     Text(
                         stringResource(R.string.weather_high_low, weather.high, weather.low) + "  ·  " + placeName,
-                        fontSize = 15.sp, color = TextSecondary,
+                        fontSize = 14.sp, color = TextSecondary,
                     )
                 }
             }

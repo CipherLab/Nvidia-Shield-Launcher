@@ -28,8 +28,8 @@ import dev.mat.shieldlauncher.plex.ContinueItem
 import dev.mat.shieldlauncher.plex.PlexState
 import dev.mat.shieldlauncher.ui.theme.TextSecondary
 
-val CardW = 224.dp
-val CardH = 126.dp
+val CardW = 200.dp
+val CardH = 112.dp
 
 @Composable
 fun ContinueRow(

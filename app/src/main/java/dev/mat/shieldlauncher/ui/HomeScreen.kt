@@ -50,9 +50,11 @@ fun HomeScreen(vm: HomeViewModel) {
     if (vm.showAll) {
         AllAppsScreen(installed, vm.catalog, onAddToRow = { adding = it }, onBack = { vm.showAll = false })
     } else {
-        Box(Modifier.fillMaxSize().background(HomeBackground)) {
-            TopBar(weather, MINNEAPOLIS.name, Modifier.align(Alignment.TopStart))
-            Column(Modifier.align(Alignment.BottomStart).padding(bottom = 36.dp)) {
+        // Stacked top to bottom so the sections can never overlap.
+        Column(Modifier.fillMaxSize().background(HomeBackground)) {
+            TopBar(weather, MINNEAPOLIS.name)
+            Spacer(Modifier.weight(1f))
+            Column(Modifier.padding(bottom = 22.dp)) {
                 if (PLEX_ENABLED) {
                     ContinueRow(plex, onOpen = vm::openPlex, onConnect = { connecting = true }, onRetry = vm::refreshPlex, onFocus = { focused = it })
                     FocusedDetail(focused)
@@ -63,6 +65,7 @@ fun HomeScreen(vm: HomeViewModel) {
                 )
                 if (visibleHistory.isNotEmpty()) {
                     HistoryDetail(focusedWatch, installed.firstOrNull { it.packageName == focusedWatch?.packageName }?.label)
+                    Spacer(Modifier.height(10.dp))
                 }
                 AppsRow(apps, vm.catalog, onEdit = { editing = it }, onAllApps = { vm.showAll = true }, firstFocus = firstApp)
                 Spacer(Modifier.height(14.dp))

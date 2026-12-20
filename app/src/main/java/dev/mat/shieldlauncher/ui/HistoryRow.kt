@@ -87,8 +87,8 @@ private fun HistoryCard(e: WatchEntry, artDir: File, catalog: AppCatalog, onClic
                 Text(e.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, color = Color.White)
             }
             if (e.progress > 0f) {
-                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color(0x55FFFFFF))) {
-                    Box(Modifier.fillMaxWidth(e.progress).height(3.dp).background(Color(0xFFF5A623)))
+                Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 3.dp, vertical = 3.dp).fillMaxWidth().height(3.dp).background(Color(0x55FFFFFF))) {
+                    Box(Modifier.fillMaxWidth(e.progress.coerceAtLeast(0.03f)).height(3.dp).background(Color(0xFFF5A623)))
                 }
             }
         }

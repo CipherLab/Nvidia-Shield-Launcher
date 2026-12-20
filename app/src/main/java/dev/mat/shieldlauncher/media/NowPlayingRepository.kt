@@ -116,7 +116,12 @@ class NowPlayingRepository(context: Context, private val onSnapshot: (SessionSna
     private fun update() {
         snapshotAll()
         val playing = controllers.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
-        val paused = controllers.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PAUSED }
+        // A session paused long ago (e.g. Spotify left paused) isn't "now playing".
+        val paused = controllers.firstOrNull {
+            val st = it.playbackState
+            st?.state == PlaybackState.STATE_PAUSED &&
+                android.os.SystemClock.elapsedRealtime() - st.lastPositionUpdateTime < STALE_PAUSE_MS
+        }
         val c = playing ?: paused
         current = c
         val md = c?.metadata
@@ -129,6 +134,8 @@ class NowPlayingRepository(context: Context, private val onSnapshot: (SessionSna
             isPlaying = c === playing,
         )
     }
+
+    companion object { const val STALE_PAUSE_MS = 30 * 60_000L }
 
     fun togglePlayPause() {
         val c = current ?: return
