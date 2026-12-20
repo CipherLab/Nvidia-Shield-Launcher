@@ -1,6 +1,14 @@
 package dev.mat.shieldlauncher.media
 
 import android.service.notification.NotificationListenerService
+import dev.mat.shieldlauncher.LauncherApp
 
-/** Exists only so the launcher may read active media sessions; ignores notifications. */
-class MediaListenerService : NotificationListenerService()
+/**
+ * Lets the launcher read active media sessions, and keeps the watch-history recorder
+ * running while other apps are in front. Ignores notifications.
+ */
+class MediaListenerService : NotificationListenerService() {
+    override fun onListenerConnected() {
+        (application as LauncherApp).nowPlaying.start()
+    }
+}

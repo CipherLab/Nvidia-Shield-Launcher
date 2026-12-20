@@ -24,6 +24,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mat.shieldlauncher.R
 import dev.mat.shieldlauncher.apps.InstalledApp
 import dev.mat.shieldlauncher.plex.ContinueItem
+import dev.mat.shieldlauncher.history.WatchEntry
+import dev.mat.shieldlauncher.history.WatchHistory
 import dev.mat.shieldlauncher.weather.MINNEAPOLIS
 
 private val HomeBackground = Brush.linearGradient(listOf(Color(0xFF1B1F2A), Color(0xFF0E0F12), Color(0xFF0B0C0F)))
@@ -40,6 +42,10 @@ fun HomeScreen(vm: HomeViewModel) {
     var focused by remember { mutableStateOf<ContinueItem?>(null) }
     var connecting by remember { mutableStateOf(false) }
     val firstApp = remember { FocusRequester() }
+    val history by vm.history.items.collectAsStateWithLifecycle()
+    val visibleHistory = remember(history) { WatchHistory.visible(history, System.currentTimeMillis()) }
+    var focusedWatch by remember { mutableStateOf<WatchEntry?>(null) }
+    var editingWatch by remember { mutableStateOf<WatchEntry?>(null) }
 
     if (vm.showAll) {
         AllAppsScreen(installed, vm.catalog, onAddToRow = { adding = it }, onBack = { vm.showAll = false })
@@ -51,6 +57,13 @@ fun HomeScreen(vm: HomeViewModel) {
                     ContinueRow(plex, onOpen = vm::openPlex, onConnect = { connecting = true }, onRetry = vm::refreshPlex, onFocus = { focused = it })
                     FocusedDetail(focused)
                 }
+                HistoryRow(
+                    visibleHistory, vm.history.artDir, vm.catalog,
+                    onOpen = vm::openHistory, onEdit = { editingWatch = it }, onFocus = { focusedWatch = it },
+                )
+                if (visibleHistory.isNotEmpty()) {
+                    HistoryDetail(focusedWatch, installed.firstOrNull { it.packageName == focusedWatch?.packageName }?.label)
+                }
                 AppsRow(apps, vm.catalog, onEdit = { editing = it }, onAllApps = { vm.showAll = true }, firstFocus = firstApp)
                 Spacer(Modifier.height(14.dp))
                 NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause)
@@ -60,6 +73,17 @@ fun HomeScreen(vm: HomeViewModel) {
     }
 
     if (connecting) ConnectPlexDialog(vm.plexAuth, onToken = vm::signIn, onDone = { connecting = false })
+
+    editingWatch?.let { e ->
+        ActionDialog(
+            e.title,
+            listOf(
+                stringResource(R.string.open) to { vm.openHistory(e) },
+                stringResource(R.string.remove) to { vm.removeHistory(e) },
+            ),
+            onDismiss = { editingWatch = null },
+        )
+    }
 
     editing?.let { app ->
         ActionDialog(

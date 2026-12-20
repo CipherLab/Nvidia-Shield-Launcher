@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import dev.mat.shieldlauncher.LauncherApp
+import dev.mat.shieldlauncher.history.WatchEntry
 import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +40,7 @@ import kotlinx.coroutines.runBlocking
 
 /** Plex continue-watching is parked until the server's home address is known (owner, 2026-12-20). */
 const val PLEX_ENABLED = false
+
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val catalog = AppCatalog(app)
@@ -64,7 +67,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     val weather: StateFlow<Weather?> = WeatherRepository(http).weather
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val nowPlayingRepo = NowPlayingRepository(app).also { it.start() }
+    private val launcher = app as LauncherApp
+    val history = launcher.history
+    val nowPlayingRepo = launcher.nowPlaying.also { it.start() }
+
+    fun openHistory(e: WatchEntry) { catalog.launch(e.packageName) }
+    fun removeHistory(e: WatchEntry) { history.remove(e) }
 
     /** Whether the All apps grid is showing; Home always closes it. */
     var showAll by mutableStateOf(false)
@@ -76,7 +84,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         refreshPlex()
     }
 
-    override fun onCleared() = nowPlayingRepo.stop()
     val nowPlaying: StateFlow<NowPlaying?> = nowPlayingRepo.state
 
     init {

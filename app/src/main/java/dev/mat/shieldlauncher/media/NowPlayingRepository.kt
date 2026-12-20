@@ -24,7 +24,17 @@ data class NowPlaying(
  * What any app is playing, from Android's media sessions. Needs notification-listener
  * access (granted once over adb); without it, state stays null.
  */
-class NowPlayingRepository(context: Context) {
+/** A snapshot of a playing or paused session, for the watch history. */
+data class SessionSnapshot(
+    val packageName: String,
+    val title: String,
+    val subtitle: String?,
+    val positionMs: Long,
+    val durationMs: Long,
+    val art: Bitmap?,
+)
+
+class NowPlayingRepository(context: Context, private val onSnapshot: (SessionSnapshot) -> Unit = {}) {
     private val manager = context.getSystemService(MediaSessionManager::class.java)
     private val component = ComponentName(context, MediaListenerService::class.java)
     private val handler = Handler(Looper.getMainLooper())
@@ -49,11 +59,13 @@ class NowPlayingRepository(context: Context) {
             manager.addOnActiveSessionsChangedListener(sessionsListener, component, handler)
             setControllers(manager.getActiveSessions(component))
         }.isSuccess
+        if (started) { handler.removeCallbacks(tick); handler.postDelayed(tick, 60_000) }
     }
 
     fun stop() {
         if (!started) return
         runCatching { manager.removeOnActiveSessionsChangedListener(sessionsListener) }
+        handler.removeCallbacks(tick)
         setControllers(emptyList())
         started = false
     }
@@ -65,7 +77,44 @@ class NowPlayingRepository(context: Context) {
         update()
     }
 
+    private val tick = object : Runnable {
+        override fun run() {
+            snapshotAll()
+            handler.postDelayed(this, 60_000)
+        }
+    }
+
+    /** Positions aren't pushed while playing, so snapshot once a minute too. */
+    private fun snapshotAll() {
+        controllers.forEach { c ->
+            val st = c.playbackState ?: return@forEach
+            if (st.state != PlaybackState.STATE_PLAYING && st.state != PlaybackState.STATE_PAUSED) return@forEach
+            val md = c.metadata ?: return@forEach
+            val title = md.getString(MediaMetadata.METADATA_KEY_TITLE)
+                ?: md.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE) ?: return@forEach
+            var pos = st.position
+            if (st.state == PlaybackState.STATE_PLAYING && st.lastPositionUpdateTime > 0) {
+                pos += ((android.os.SystemClock.elapsedRealtime() - st.lastPositionUpdateTime) * st.playbackSpeed).toLong()
+            }
+            onSnapshot(
+                SessionSnapshot(
+                    packageName = c.packageName,
+                    title = title,
+                    subtitle = md.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
+                        ?: md.getString(MediaMetadata.METADATA_KEY_ALBUM)
+                        ?: md.getString(MediaMetadata.METADATA_KEY_ARTIST),
+                    positionMs = pos.coerceAtLeast(0),
+                    durationMs = md.getLong(MediaMetadata.METADATA_KEY_DURATION).coerceAtLeast(0),
+                    art = md.getBitmap(MediaMetadata.METADATA_KEY_ART)
+                        ?: md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+                        ?: md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON),
+                ),
+            )
+        }
+    }
+
     private fun update() {
+        snapshotAll()
         val playing = controllers.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
         val paused = controllers.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PAUSED }
         val c = playing ?: paused
