@@ -1,6 +1,6 @@
 # Shield Launcher — design
 
-Status: draft for approval, 2026-12-20.
+Status: approved by the owner, 2026-12-20 (YouTube added).
 
 ## Intent
 
@@ -24,20 +24,21 @@ It replaces the stock Google TV launcher (`com.google.android.tvlauncher`), whic
 | Spotify | `com.spotify.tv.android` | `com.spotify.app.androidtv.MainActivity` |
 | Prime Video | `com.amazon.amazonvideo.livingroom` | `com.amazon.ignition.IgnitionActivity` |
 | Crunchyroll | `com.crunchyroll.crunchyroid` | `.splash.ui.SplashActivity` |
+| YouTube | `com.google.android.youtube.tv` | `com.google.android.apps.youtube.tv.activity.ShellActivity` |
 
 (`com.amazon.amazonvideo.livingroom.nvidia` is installed but has no launch screen; it's a helper, not shown.)
 
 ## Goals
 
 1. **Continue watching (Plex):** a top row of large cards for in-progress and next-up episodes, each with artwork, show name, episode (S2·E5), and a progress bar. Selecting one opens Plex playing that episode.
-2. **Your apps:** one row of the six apps above, in the owner's order, using each app's own TV banner.
+2. **Your apps:** one row of the seven apps above, in the owner's order, using each app's own TV banner.
 3. **Now playing:** when any app has an active media session (mostly Spotify), a card with track or title, artwork, and play/pause. Selecting it opens the app.
 4. **Pressing Home goes here.**
 5. Fast: the home screen is drawn from cache instantly and Plex refreshes in the background.
 
 ## Non-goals (v1)
 
-- Episode progress for Disney+, Prime Video or Crunchyroll. None of them exposes it to other apps; they're app tiles only.
+- Episode progress for Disney+, Prime Video, Crunchyroll or YouTube. None of them exposes it to other apps; they're app tiles only.
 - A GeForce NOW recent-games list (no way to get it).
 - Spotify playlists or recommendations through Spotify's Web API (would need a Spotify developer account and sign-in; the media-session card covers resume).
 - Search, voice, notifications, widgets, multiple users, other Shields, Play Store publishing.
@@ -64,7 +65,7 @@ Dark, full-bleed. The background is the focused card's artwork, blurred and dimm
 │  Severance · S2 E5 · 23 min left                             │
 │                                                              │
 │  Apps                                                        │
-│  [Plex] [Disney+] [GeForce NOW] [Spotify] [Prime] [Crunchy]  │
+│  [Plex] [YouTube] [Disney+] [GFN] [Spotify] [Prime] [Crunchy]  │
 │                                                              │
 │  ♪ Now playing — Song · Artist                     ▶︎/❚❚      │
 └──────────────────────────────────────────────────────────────┘
@@ -86,7 +87,7 @@ Dark, full-bleed. The background is the focused card's artwork, blurred and dimm
   - Refresh on resume of the home screen and every 5 minutes while visible.
   - Opening an episode: a Plex deep link to that item; **assumed, to verify on the device** that Plex's Android TV app honours it. If it doesn't, open Plex at the show page; if that fails too, open Plex.
 - **Now playing:** `MediaSessionManager.getActiveSessions` through a NotificationListenerService. Access is granted once over adb (`cmd notification allow_listener`). No Spotify account or API key.
-- **App banners:** from `PackageManager` (`getApplicationBanner`), falling back to the icon. Order and hidden apps stored in DataStore; the six apps above are the default order.
+- **App banners:** from `PackageManager` (`getApplicationBanner`), falling back to the icon. Order and hidden apps stored in DataStore; the seven apps above are the default order.
 - **Becoming Home:** install, then disable the stock launcher for the user with `pm disable-user --user 0 com.google.android.tvlauncher` so Home goes to ours. Undo: `pm enable com.google.android.tvlauncher`. **This changes the owner's device, so it's done only with their go-ahead at install time.**
 
 ## Approaches considered
@@ -102,7 +103,7 @@ Dark, full-bleed. The background is the focused card's artwork, blurred and dimm
 ## Calls settled after review (mine, open to correction)
 
 - **Movies count too.** Continue watching shows in-progress movies as well as episodes. A movie card's detail line is "Title · Year · 1 h 12 min left".
-- **All apps.** The Apps row ends with an "All apps" tile that opens a grid of every installed app with a TV launch screen. From the grid you can launch any app, add it to the row, or bring back a hidden one. The row stores a list of picks from installed apps, and the six above are the defaults.
+- **All apps.** The Apps row ends with an "All apps" tile that opens a grid of every installed app with a TV launch screen. From the grid you can launch any app, add it to the row, or bring back a hidden one. The row stores a list of picks from installed apps, and the seven above are the defaults.
 - **If disabling the stock launcher causes trouble** (for example, a Shield update re-enables it, or something breaks): re-enable it and come back to the owner before trying anything heavier. An accessibility service that catches the Home button is not in v1.
 - **Plex account:** assumed to be the server's admin account (the server runs on the owner's own Shield). If the token is refused locally, fall back to looking up the server's access token from plex.tv (`/api/v2/resources`). Plex Home user switching is out of v1.
 
