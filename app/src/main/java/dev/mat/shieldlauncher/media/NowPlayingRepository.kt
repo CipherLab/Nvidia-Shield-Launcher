@@ -32,6 +32,8 @@ data class SessionSnapshot(
     val positionMs: Long,
     val durationMs: Long,
     val art: Bitmap?,
+    /** The app's own "back to what's playing" link, if it provides one. In memory only. */
+    val sessionActivity: android.app.PendingIntent?,
 )
 
 class NowPlayingRepository(context: Context, private val onSnapshot: (SessionSnapshot) -> Unit = {}) {
@@ -87,6 +89,7 @@ class NowPlayingRepository(context: Context, private val onSnapshot: (SessionSna
     /** Positions aren't pushed while playing, so snapshot once a minute too. */
     private fun snapshotAll() {
         controllers.forEach { c ->
+            logKeys(c)
             val st = c.playbackState ?: return@forEach
             if (st.state != PlaybackState.STATE_PLAYING && st.state != PlaybackState.STATE_PAUSED) return@forEach
             val md = c.metadata ?: return@forEach
@@ -108,6 +111,7 @@ class NowPlayingRepository(context: Context, private val onSnapshot: (SessionSna
                     art = md.getBitmap(MediaMetadata.METADATA_KEY_ART)
                         ?: md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
                         ?: md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON),
+                    sessionActivity = c.sessionActivity,
                 ),
             )
         }
@@ -136,6 +140,29 @@ class NowPlayingRepository(context: Context, private val onSnapshot: (SessionSna
     }
 
     companion object { const val STALE_PAUSE_MS = 30 * 60_000L }
+
+    private val loggedKeys = mutableSetOf<String>()
+
+    /** Debug: which metadata keys each app reports (key names only, no values). */
+    private fun logKeys(c: MediaController) {
+        if (!dev.mat.shieldlauncher.BuildConfig.DEBUG || !loggedKeys.add(c.packageName)) return
+        android.util.Log.i("ShieldMedia", "${c.packageName} keys=${c.metadata?.keySet()?.sorted()} activity=${c.sessionActivity != null}")
+    }
+
+    /**
+     * Resumes [title] in [pkg] if the app still has it loaded: opens the app's player
+     * (its own link, else the app) and presses play. Returns false if it isn't loaded.
+     */
+    fun resumeLive(pkg: String, title: String, open: (android.app.PendingIntent?) -> Unit): Boolean {
+        val c = controllers.firstOrNull {
+            it.packageName == pkg && it.metadata?.let { md ->
+                md.getString(MediaMetadata.METADATA_KEY_TITLE) == title || md.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE) == title
+            } == true
+        } ?: return false
+        open(c.sessionActivity)
+        if (c.playbackState?.state != PlaybackState.STATE_PLAYING) c.transportControls.play()
+        return true
+    }
 
     fun togglePlayPause() {
         val c = current ?: return

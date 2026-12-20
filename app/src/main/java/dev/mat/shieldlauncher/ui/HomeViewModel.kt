@@ -71,7 +71,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val history = launcher.history
     val nowPlayingRepo = launcher.nowPlaying.also { it.start() }
 
-    fun openHistory(e: WatchEntry) { catalog.launch(e.packageName) }
+    fun openHistory(e: WatchEntry) { launcher.resume(e) { catalog.launch(it) } }
     fun removeHistory(e: WatchEntry) { history.remove(e) }
 
     /** Whether the All apps grid is showing; Home always closes it. */
