@@ -49,7 +49,7 @@ fun TopBar(weather: Weather?, placeName: String, modifier: Modifier = Modifier, 
             delay(60_000 - now % 60_000)
         }
     }
-    val time = remember(now) { SimpleDateFormat("h:mm", Locale.getDefault()).format(Date(now)) }
+    val time = remember(now) { SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(now)) }
     val date = remember(now) { SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date(now)) }
     val context = LocalContext.current
 

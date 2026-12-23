@@ -63,7 +63,7 @@ fun AmbientScreen(
             delay(60_000 - now % 60_000)
         }
     }
-    val time = remember(now) { SimpleDateFormat("h:mm", Locale.getDefault()).format(Date(now)) }
+    val time = remember(now) { SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(now)) }
     val date = remember(now) { SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date(now)) }
     // Every so often the text fades out and comes back somewhere else on screen, so nothing burns in.
     var spot by remember { mutableStateOf(BiasAlignment(0f, 0f)) }
