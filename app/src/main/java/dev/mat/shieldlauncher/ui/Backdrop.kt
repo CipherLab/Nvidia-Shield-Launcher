@@ -37,7 +37,7 @@ const val HeroFraction = 0.74f
 
 /**
  * The artwork behind home, in order of preference:
- * - [music]: the album art of what's playing, blurred;
+ * - [music]: the album art of what's playing, lightly blurred;
  * - the owner's own art for the focused app (`assets/art`), sharp;
  * - the focused app's banner, blurred.
  * It fills the top [fraction] of the screen and fades into the background below.
@@ -53,7 +53,8 @@ fun Backdrop(
     val cache = remember { mutableMapOf<String, ImageBitmap>() }
     val image by produceState<ImageBitmap?>(null, focusedPkg, music) {
         value = withContext(Dispatchers.Default) {
-            if (music != null) return@withContext Blur.backdrop(music, 96, 54, 3).asImageBitmap()
+            // Album art is lightly blurred, cropped to the screen's shape first so it isn't stretched.
+            if (music != null) return@withContext Blur.backdrop(cropTo16x9(music), 256, 144, 2).asImageBitmap()
             val pkg = focusedPkg ?: return@withContext null
             cache[pkg] ?: (
                 catalog.customHero(pkg)
@@ -100,4 +101,10 @@ fun Backdrop(
             )
         }
     }
+}
+
+/** The middle band of a (usually square) image, at 16:9. */
+private fun cropTo16x9(b: Bitmap): Bitmap {
+    val h = minOf(b.height, b.width * 9 / 16)
+    return Bitmap.createBitmap(b, 0, (b.height - h) / 2, b.width, h)
 }
