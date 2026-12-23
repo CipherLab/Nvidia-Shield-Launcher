@@ -29,7 +29,6 @@ import dev.mat.shieldlauncher.history.WatchEntry
 import dev.mat.shieldlauncher.history.WatchHistory
 import dev.mat.shieldlauncher.weather.MINNEAPOLIS
 
-private val HomeBackground = Brush.linearGradient(listOf(Color(0xFF1B1F2A), Color(0xFF0E0F12), Color(0xFF0B0C0F)))
 
 @Composable
 fun HomeScreen(vm: HomeViewModel) {
@@ -44,6 +43,8 @@ fun HomeScreen(vm: HomeViewModel) {
     var connecting by remember { mutableStateOf(false) }
     val firstApp = remember { FocusRequester() }
     val firstWatch = remember { FocusRequester() }
+    // The app whose banner is blurred behind everything; stays put when focus leaves the rows.
+    var backdropPkg by remember { mutableStateOf<String?>(null) }
     val history by vm.history.items.collectAsStateWithLifecycle()
     val visibleHistory = remember(history) {
         if (CONTINUE_WATCHING_ENABLED) WatchHistory.visible(history, System.currentTimeMillis()) else emptyList()
@@ -55,7 +56,9 @@ fun HomeScreen(vm: HomeViewModel) {
         AllAppsScreen(installed, vm.catalog, onAddToRow = { adding = it }, onBack = { vm.showAll = false })
     } else {
         // Stacked top to bottom so the sections can never overlap.
-        Column(Modifier.fillMaxSize().background(HomeBackground)) {
+        Box(Modifier.fillMaxSize()) {
+        Backdrop(backdropPkg, vm.catalog)
+        Column(Modifier.fillMaxSize()) {
             TopBar(weather, MINNEAPOLIS.name)
             Spacer(Modifier.weight(1f))
             Column(Modifier.padding(bottom = 22.dp)) {
@@ -65,17 +68,19 @@ fun HomeScreen(vm: HomeViewModel) {
                 }
                 HistoryRow(
                     visibleHistory, vm.history.artDir, vm.catalog,
-                    onOpen = vm::openHistory, onEdit = { editingWatch = it }, onFocus = { focusedWatch = it },
+                    onOpen = vm::openHistory, onEdit = { editingWatch = it },
+                    onFocus = { focusedWatch = it; backdropPkg = it?.packageName ?: backdropPkg },
                     firstFocus = firstWatch,
                 )
                 if (visibleHistory.isNotEmpty()) {
                     HistoryDetail(focusedWatch, installed.firstOrNull { it.packageName == focusedWatch?.packageName }?.label)
                     Spacer(Modifier.height(10.dp))
                 }
-                AppsRow(apps, vm.catalog, onEdit = { editing = it }, onAllApps = { vm.showAll = true }, firstFocus = firstApp)
+                AppsRow(apps, vm.catalog, onEdit = { editing = it }, onAllApps = { vm.showAll = true }, firstFocus = firstApp, onFocus = { backdropPkg = it.packageName })
                 Spacer(Modifier.height(14.dp))
                 NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause)
             }
+        }
         }
         // Start on the first Continue watching card, or the first app when there's no history.
         LaunchedEffect(apps.isNotEmpty(), visibleHistory.isNotEmpty()) {

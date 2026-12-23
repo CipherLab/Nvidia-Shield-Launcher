@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +33,7 @@ fun AppsRow(
     onAllApps: () -> Unit,
     modifier: Modifier = Modifier,
     firstFocus: FocusRequester? = null,
+    onFocus: (InstalledApp) -> Unit = {},
 ) {
     Column(modifier) {
         RowTitle(stringResource(R.string.row_apps))
@@ -46,7 +48,8 @@ fun AppsRow(
             itemsIndexed(apps, key = { _, a -> a.packageName }) { i, app ->
                 AppTile(
                     app, catalog, onClick = { catalog.launch(app.packageName) }, onLongClick = { onEdit(app) },
-                    modifier = if (i == 0 && firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier,
+                    modifier = (if (i == 0 && firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier)
+                        .onFocusChanged { if (it.isFocused) onFocus(app) },
                 )
             }
             item(key = "all-apps") {
