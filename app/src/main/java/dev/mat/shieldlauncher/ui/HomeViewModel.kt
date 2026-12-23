@@ -19,7 +19,6 @@ import dev.mat.shieldlauncher.history.WatchEntry
 import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import dev.mat.shieldlauncher.media.NowPlaying
 import dev.mat.shieldlauncher.media.NowPlayingRepository
@@ -80,11 +79,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onHome() { showAll = false }
 
-    /** Bumped each time home comes to the front, to replay the entrance motion. */
-    var homeEntered by mutableIntStateOf(0)
+    /** Whether home is on screen; the rows hide on leaving so returning can fade them in cleanly. */
+    var homeVisible by mutableStateOf(false)
+
+    fun onLeftHome() { homeVisible = false }
 
     fun onResume() {
-        homeEntered++
+        homeVisible = true
         nowPlayingRepo.start()
         refreshPlex()
     }
