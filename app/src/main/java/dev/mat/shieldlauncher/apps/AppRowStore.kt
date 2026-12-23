@@ -24,7 +24,18 @@ class AppRowStore(private val context: Context) {
     /** The last app opened from the launcher, or null before the first. */
     val lastApp: Flow<String?> = context.launcherPrefs.data.catch { emit(emptyPreferences()) }.map { it[lastKey] }
 
-    suspend fun setLastApp(pkg: String) { context.launcherPrefs.edit { it[lastKey] = pkg } }
+    private val openedKey = stringPreferencesKey("opened_at")
+
+    /** When each app was last opened from the launcher (epoch ms). */
+    val openedAt: Flow<Map<String, Long>> = context.launcherPrefs.data.catch { emit(emptyPreferences()) }
+        .map { OpenedAt.decode(it[openedKey]) }
+
+    suspend fun setLastApp(pkg: String, at: Long) {
+        context.launcherPrefs.edit {
+            it[lastKey] = pkg
+            it[openedKey] = OpenedAt.encode(OpenedAt.decode(it[openedKey]) + (pkg to at))
+        }
+    }
 
     suspend fun save(prefs: AppRowPrefs) {
         context.launcherPrefs.edit {

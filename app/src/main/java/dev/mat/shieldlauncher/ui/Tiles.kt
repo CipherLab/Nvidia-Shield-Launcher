@@ -73,11 +73,14 @@ fun FocusTile(
 }
 
 @Composable
-fun AppTile(app: InstalledApp, catalog: AppCatalog, onClick: () -> Unit, onLongClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+fun AppTile(
+    app: InstalledApp, catalog: AppCatalog, onClick: () -> Unit, onLongClick: (() -> Unit)?, modifier: Modifier = Modifier,
+    width: Dp = AppTileW, height: Dp = AppTileH, focusScale: Float = 1.08f,
+) {
     val art by produceState<TileArt?>(null, app.packageName) {
         value = withContext(Dispatchers.IO) { catalog.tileArt(app.packageName) }
     }
-    FocusTile(AppTileW, AppTileH, onClick, modifier, onLongClick, glow = art?.let { Color(it.accent) }) {
+    FocusTile(width, height, onClick, modifier, onLongClick, focusScale = focusScale, glow = art?.let { Color(it.accent) }) {
         val a = art
         when {
             a != null && a.isBanner -> Image(

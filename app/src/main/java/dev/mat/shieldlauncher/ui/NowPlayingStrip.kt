@@ -31,7 +31,7 @@ import dev.mat.shieldlauncher.ui.theme.TextSecondary
 @Composable
 fun NowPlayingStrip(np: NowPlaying?, onOpen: () -> Unit, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     if (np == null) return
-    Row(modifier.padding(horizontal = EdgePad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Surface(
             onClick = onOpen,
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(24.dp)),

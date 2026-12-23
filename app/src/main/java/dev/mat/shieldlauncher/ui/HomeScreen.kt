@@ -40,6 +40,7 @@ fun HomeScreen(vm: HomeViewModel) {
     val apps by vm.apps.collectAsStateWithLifecycle()
     val installed by vm.installed.collectAsStateWithLifecycle()
     val lastApp by vm.lastApp.collectAsStateWithLifecycle()
+    val openedAt by vm.openedAt.collectAsStateWithLifecycle()
     val weather by vm.weather.collectAsStateWithLifecycle()
     val nowPlaying by vm.nowPlaying.collectAsStateWithLifecycle()
     val plex by vm.plex.collectAsStateWithLifecycle()
@@ -74,13 +75,16 @@ fun HomeScreen(vm: HomeViewModel) {
     if (vm.showAll) {
         AllAppsScreen(installed, vm.catalog, onAddToRow = { adding = it }, onBack = { vm.showAll = false })
     } else {
-        // Stacked top to bottom so the sections can never overlap.
+        // Steam Deck layout: artwork across the top, a slim status bar, then at the bottom the
+        // focused app's name, the row (focused tile big) and the button hints.
         Box(Modifier.fillMaxSize()) {
         Backdrop(backdropPkg, vm.catalog)
         Column(Modifier.fillMaxSize()) {
-            TopBar(weather, MINNEAPOLIS.name, Modifier.rise(topIn))
+            TopBar(weather, Modifier.rise(topIn)) {
+                NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause)
+            }
             Spacer(Modifier.weight(1f))
-            Column(Modifier.padding(bottom = 22.dp)) {
+            Column(Modifier.padding(bottom = 14.dp)) {
                 if (PLEX_ENABLED) {
                     ContinueRow(plex, onOpen = vm::openPlex, onConnect = { connecting = true }, onRetry = vm::refreshPlex, onFocus = { focused = it })
                     FocusedDetail(focused)
@@ -95,10 +99,16 @@ fun HomeScreen(vm: HomeViewModel) {
                     HistoryDetail(focusedWatch, installed.firstOrNull { it.packageName == focusedWatch?.packageName }?.label)
                     Spacer(Modifier.height(10.dp))
                 }
-                AppsRow(modifier = Modifier.rise(rowsIn), apps = apps, catalog =  vm.catalog, onEdit = { editing = it }, onAllApps = { vm.showAll = true }, firstFocus = firstApp, onFocus = { backdropPkg = it.packageName },
-                    focusPkg = lastApp, refocus = vm.homeVisible && visibleHistory.isEmpty())
-                Spacer(Modifier.height(14.dp))
-                NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause, modifier = Modifier.rise(stripIn))
+                AppTitle(
+                    apps.firstOrNull { it.packageName == backdropPkg }?.label, openedAt[backdropPkg],
+                    Modifier.rise(rowsIn),
+                )
+                AppsRow(
+                    modifier = Modifier.rise(rowsIn), apps = apps, catalog = vm.catalog, onEdit = { editing = it },
+                    onAllApps = { vm.showAll = true }, firstFocus = firstApp, onFocus = { backdropPkg = it.packageName },
+                    focusPkg = lastApp, refocus = vm.homeVisible && visibleHistory.isEmpty(),
+                )
+                HintBar(Modifier.rise(stripIn))
             }
         }
         }

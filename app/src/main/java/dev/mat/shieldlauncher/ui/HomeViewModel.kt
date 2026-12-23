@@ -48,6 +48,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Home puts the cursor back on this app each time it comes up. */
     val lastApp: StateFlow<String?> = rowStore.lastApp.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val openedAt: StateFlow<Map<String, Long>> = rowStore.openedAt.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     val installed: StateFlow<List<InstalledApp>> =
         catalog.changes().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -96,7 +97,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val nowPlaying: StateFlow<NowPlaying?> = nowPlayingRepo.state
 
     init {
-        catalog.onLaunched = { pkg -> viewModelScope.launch { runCatching { rowStore.setLastApp(pkg) } } }
+        catalog.onLaunched = { pkg -> viewModelScope.launch { runCatching { rowStore.setLastApp(pkg, System.currentTimeMillis()) } } }
         if (PLEX_ENABLED) viewModelScope.launch {
             session = sessions.get()?.also { plexApi.base = it.base }
             if (session == null) tokens.set(null) // a token without a known server: sign in again

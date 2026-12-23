@@ -34,7 +34,7 @@ class AppCatalog(private val context: Context) {
         val art = runCatching {
             val banner = pm.getApplicationBanner(pkg)
                 ?: pm.getLeanbackLaunchIntentForPackage(pkg)?.let { pm.getActivityBanner(it) }
-            val (bmp, isBanner) = if (banner != null) banner.toBitmap(320, 180) to true
+            val (bmp, isBanner) = if (banner != null) banner.toBitmap(576, 324) to true
             else pm.getApplicationIcon(pkg).toBitmap(128, 128) to false
             TileArt(bmp, isBanner, accentOf(bmp))
         }.getOrNull()
@@ -42,7 +42,25 @@ class AppCatalog(private val context: Context) {
         return art
     }
 
-    fun clearArt() = artCache.evictAll()
+    private val heroCache = android.util.LruCache<String, Bitmap>(6)
+
+    /** The app's banner at its own full resolution (up to 1280 px wide), for the big background. */
+    fun heroArt(pkg: String): Bitmap? {
+        heroCache.get(pkg)?.let { return it }
+        val bmp = runCatching {
+            val d = pm.getApplicationBanner(pkg)
+                ?: pm.getLeanbackLaunchIntentForPackage(pkg)?.let { pm.getActivityBanner(it) }
+                ?: return null
+            val w = d.intrinsicWidth.takeIf { it > 0 } ?: 320
+            val h = d.intrinsicHeight.takeIf { it > 0 } ?: 180
+            val scale = minOf(1f, 1280f / w)
+            d.toBitmap((w * scale).toInt(), (h * scale).toInt())
+        }.getOrNull()
+        bmp?.let { heroCache.put(pkg, it) }
+        return bmp
+    }
+
+    fun clearArt() { artCache.evictAll(); heroCache.evictAll() }
 
     private fun accentOf(b: Bitmap): Int {
         val small = Bitmap.createScaledBitmap(b, 48, 27, true)
