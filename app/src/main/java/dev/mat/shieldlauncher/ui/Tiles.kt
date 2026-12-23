@@ -103,19 +103,19 @@ fun AppTile(
     }
 }
 
-/** A tall Steam-style capsule from a wide banner: the banner across the middle on a blur of itself. */
+/** A tall Steam-style capsule from a wide banner: the banner's top and bottom edges carried to the ends. */
 @Composable
 private fun BannerCapsule(art: TileArt, label: String) {
-    val fill by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, art) {
-        value = withContext(Dispatchers.Default) { Blur.backdrop(art.bitmap, 32, 18, 2).asImageBitmap() }
-    }
-    Box(Modifier.fillMaxSize()) {
-        fill?.let {
-            Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(), alpha = 0.9f)
+    val img by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, art) {
+        value = withContext(Dispatchers.Default) {
+            val b = art.bitmap.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+            val w = b.width; val h = b.height
+            val outH = maxOf(h, (w * (RowTileH.value / CapsuleW.value)).toInt())
+            val px = IntArray(w * h).also { b.getPixels(it, 0, w, 0, 0, w, h) }
+            android.graphics.Bitmap.createBitmap(EdgeExtend.rows(px, w, h, outH), w, outH, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
         }
-        Image(
-            art.bitmap.asImageBitmap(), contentDescription = label, contentScale = ContentScale.FillWidth,
-            modifier = Modifier.fillMaxSize(), alignment = Alignment.Center,
-        )
+    }
+    img?.let {
+        Image(it, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     }
 }
