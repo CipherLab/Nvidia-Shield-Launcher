@@ -40,7 +40,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Glow
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
@@ -57,7 +56,7 @@ val AppTileH = 86.dp
 val EdgePad = 40.dp
 
 /**
- * Shared look for focusable tiles, after the Steam Deck: on focus the tile grows a little, glows,
+ * Shared look for focusable tiles, after the Steam Deck: on focus the tile grows a little,
  * a diagonal shine wipes across it once, and its outline pulses for as long as it stays focused.
  */
 @Composable
@@ -68,7 +67,6 @@ fun FocusTile(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     focusScale: Float = 1.08f,
-    glow: Color? = null,
     content: @Composable () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -76,7 +74,7 @@ fun FocusTile(
     // Shine: 0 to 1 once each time the tile takes focus.
     val shine = remember { Animatable(1f) }
     LaunchedEffect(focused) {
-        if (focused) { shine.snapTo(0f); shine.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
+        if (focused) { shine.snapTo(0f); shine.animateTo(1f, tween(1300, easing = FastOutSlowInEasing)) }
     }
     // Outline pulse, only running on the focused tile.
     val pulse = if (focused) {
@@ -96,9 +94,6 @@ fun FocusTile(
             contentColor = Color(0xFFF2F2F5),
             focusedContentColor = Color.White,
         ),
-        glow = ClickableSurfaceDefaults.glow(
-            focusedGlow = Glow(elevationColor = (glow ?: Color.White).copy(alpha = 0.7f), elevation = 20.dp),
-        ),
     ) {
         Box(
             Modifier.fillMaxSize().drawWithContent {
@@ -110,7 +105,7 @@ fun FocusTile(
                     val a = -2 * band + p * (size.width + size.height + 2 * band)
                     drawRect(
                         Brush.linearGradient(
-                            0f to Color.Transparent, 0.5f to Color.White.copy(alpha = 0.45f), 1f to Color.Transparent,
+                            0f to Color.Transparent, 0.5f to Color.White.copy(alpha = 0.22f), 1f to Color.Transparent,
                             start = Offset(a, 0f), end = Offset(a + band, band),
                         ),
                     )
@@ -137,7 +132,7 @@ fun AppTile(
     val art by produceState<TileArt?>(null, app.packageName) {
         value = withContext(Dispatchers.IO) { catalog.tileArt(app.packageName) }
     }
-    FocusTile(width, height, onClick, modifier, onLongClick, focusScale = focusScale, glow = art?.let { Color(it.accent) }) {
+    FocusTile(width, height, onClick, modifier, onLongClick, focusScale = focusScale) {
         val a = art
         when {
             a != null && a.isBanner && capsule -> BannerCapsule(a, app.label)
