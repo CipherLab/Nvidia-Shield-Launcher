@@ -43,7 +43,7 @@ import dev.mat.shieldlauncher.weather.MINNEAPOLIS
 private const val REORDER_WINDOW_MS = 2_000L
 
 /** How far the row's tiles run off the bottom of the screen. */
-private val BottomBleed = 12.dp
+private val BottomBleed = 4.dp
 
 @Composable
 fun HomeScreen(vm: HomeViewModel) {
