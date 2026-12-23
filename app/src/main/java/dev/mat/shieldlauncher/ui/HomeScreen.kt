@@ -37,7 +37,7 @@ import dev.mat.shieldlauncher.weather.MINNEAPOLIS
 
 
 /** How far the row's tiles run off the bottom of the screen. */
-private val BottomBleed = 16.dp
+private val BottomBleed = 8.dp
 
 @Composable
 fun HomeScreen(vm: HomeViewModel) {
@@ -87,7 +87,7 @@ fun HomeScreen(vm: HomeViewModel) {
                 NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause)
             }
             Spacer(Modifier.weight(1f))
-            // Pushed down so the tiles run 16 dp off the bottom edge.
+            // Pushed down so the tiles run off the bottom edge a little.
             Column(Modifier.offset(y = BottomBleed)) {
                 if (PLEX_ENABLED) {
                     ContinueRow(plex, onOpen = vm::openPlex, onConnect = { connecting = true }, onRetry = vm::refreshPlex, onFocus = { focused = it })

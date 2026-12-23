@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import dev.mat.shieldlauncher.apps.TileArt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -32,7 +33,8 @@ import androidx.tv.material3.Text
 import dev.mat.shieldlauncher.apps.AppCatalog
 import dev.mat.shieldlauncher.apps.InstalledApp
 
-val TileShape = RoundedCornerShape(8.dp)
+/** Square corners, like the Deck's tiles. */
+val TileShape = RectangleShape
 
 // The SHIELD lays out at 960x540 dp.
 val AppTileW = 152.dp

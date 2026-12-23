@@ -36,6 +36,8 @@ import dev.mat.shieldlauncher.ui.theme.TextSecondary
 val RowTileH = 150.dp
 val WideTileW = 267.dp
 val CapsuleW = 100.dp
+/** Extra space after the wide tile, on top of the row's normal spacing. */
+val WideGap = 14.dp
 
 /** Scrolls the focused tile to the row's left edge (where the title sits), like the Deck. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -85,6 +87,8 @@ fun AppsRow(
                     app, catalog, onClick = { catalog.launch(app.packageName) }, onLongClick = { onEdit(app) },
                     width = if (i == 0) WideTileW else CapsuleW, height = RowTileH, focusScale = 1.06f, capsule = i != 0,
                     modifier = Modifier.animateItem()
+                        // A wider gap after the wide tile, so the first capsule doesn't crowd it.
+                        .then(if (i == 0) Modifier.padding(end = WideGap) else Modifier)
                         .then(if (i == target && firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier)
                         .onFocusChanged { if (it.isFocused) onFocus(app) },
                 )
