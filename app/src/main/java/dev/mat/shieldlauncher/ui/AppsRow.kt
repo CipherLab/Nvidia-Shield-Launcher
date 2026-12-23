@@ -85,7 +85,7 @@ fun AppsRow(
             itemsIndexed(apps, key = { _, a -> a.packageName }) { i, app ->
                 AppTile(
                     app, catalog, onClick = { catalog.launch(app.packageName) }, onLongClick = { onEdit(app) },
-                    width = if (i == 0) WideTileW else CapsuleW, height = RowTileH, focusScale = 1.06f, capsule = i != 0,
+                    width = if (i == 0) WideTileW else CapsuleW, height = RowTileH, focusScale = 1.1f, capsule = i != 0,
                     modifier = Modifier.animateItem()
                         // A wider gap after the wide tile, so the first capsule doesn't crowd it.
                         .then(if (i == 0) Modifier.padding(end = WideGap) else Modifier)
@@ -94,7 +94,7 @@ fun AppsRow(
                 )
             }
             item(key = "all-apps") {
-                FocusTile(CapsuleW, RowTileH, onClick = onAllApps, focusScale = 1.06f) {
+                FocusTile(CapsuleW, RowTileH, onClick = onAllApps, focusScale = 1.1f) {
                     Box(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
                         Text(stringResource(R.string.all_apps), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
                     }

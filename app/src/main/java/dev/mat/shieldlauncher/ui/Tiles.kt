@@ -1,6 +1,22 @@
 package dev.mat.shieldlauncher.ui
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,7 +40,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Border
 import androidx.tv.material3.Glow
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
@@ -41,7 +56,10 @@ val AppTileW = 152.dp
 val AppTileH = 86.dp
 val EdgePad = 40.dp
 
-/** Shared look for focusable tiles: slight grow and a light outline on focus. */
+/**
+ * Shared look for focusable tiles, after the Steam Deck: on focus the tile grows a little, glows,
+ * a diagonal shine wipes across it once, and its outline pulses for as long as it stays focused.
+ */
 @Composable
 fun FocusTile(
     width: Dp,
@@ -53,9 +71,22 @@ fun FocusTile(
     glow: Color? = null,
     content: @Composable () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    // Shine: 0 to 1 once each time the tile takes focus.
+    val shine = remember { Animatable(1f) }
+    LaunchedEffect(focused) {
+        if (focused) { shine.snapTo(0f); shine.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
+    }
+    // Outline pulse, only running on the focused tile.
+    val pulse = if (focused) {
+        rememberInfiniteTransition(label = "pulse")
+            .animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = EaseInOutSine), RepeatMode.Reverse), label = "pulse")
+    } else null
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
+        interactionSource = interaction,
         modifier = modifier.size(width, height),
         shape = ClickableSurfaceDefaults.shape(TileShape),
         scale = ClickableSurfaceDefaults.scale(focusedScale = focusScale),
@@ -65,13 +96,37 @@ fun FocusTile(
             contentColor = Color(0xFFF2F2F5),
             focusedContentColor = Color.White,
         ),
-        border = ClickableSurfaceDefaults.border(
-            focusedBorder = Border(BorderStroke(2.dp, Color.White.copy(alpha = 0.9f)), shape = TileShape),
-        ),
         glow = ClickableSurfaceDefaults.glow(
             focusedGlow = Glow(elevationColor = (glow ?: Color.White).copy(alpha = 0.7f), elevation = 20.dp),
         ),
-    ) { content() }
+    ) {
+        Box(
+            Modifier.fillMaxSize().drawWithContent {
+                drawContent()
+                val p = shine.value
+                if (focused && p < 1f) {
+                    // A soft band along x + y = const, swept from the top-left corner to the bottom-right.
+                    val band = size.width * 0.35f
+                    val a = -2 * band + p * (size.width + size.height + 2 * band)
+                    drawRect(
+                        Brush.linearGradient(
+                            0f to Color.Transparent, 0.5f to Color.White.copy(alpha = 0.45f), 1f to Color.Transparent,
+                            start = Offset(a, 0f), end = Offset(a + band, band),
+                        ),
+                    )
+                }
+                pulse?.let {
+                    val stroke = 2.dp.toPx()
+                    drawRect(
+                        Color.White.copy(alpha = 0.45f + 0.55f * it.value),
+                        topLeft = Offset(stroke / 2, stroke / 2),
+                        size = Size(size.width - stroke, size.height - stroke),
+                        style = Stroke(stroke),
+                    )
+                }
+            },
+        ) { content() }
+    }
 }
 
 @Composable
