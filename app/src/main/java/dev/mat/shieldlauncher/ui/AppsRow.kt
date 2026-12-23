@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -44,12 +45,25 @@ fun AppsRow(
     modifier: Modifier = Modifier,
     firstFocus: FocusRequester? = null,
     onFocus: (InstalledApp) -> Unit = {},
+    focusPkg: String? = null,
+    refocus: Boolean = false,
 ) {
     Column(modifier) {
         RowTitle(stringResource(R.string.row_apps))
         val listState = rememberLazyListState()
-        // Open at the start of the row, whatever focus did while the screen was loading.
-        LaunchedEffect(apps.size) { listState.scrollToItem(0) }
+        // The tile the cursor lands on: the last app opened, or the first when it isn't in the row.
+        val target = apps.indexOfFirst { it.packageName == focusPkg }.coerceAtLeast(0)
+        // Each time home comes up, open at the start of the row and put the cursor on that tile,
+        // scrolling only if it's off screen.
+        LaunchedEffect(refocus, apps.map { it.packageName }, target) {
+            if (!refocus || apps.isEmpty()) return@LaunchedEffect
+            listState.scrollToItem(0)
+            if (listState.layoutInfo.visibleItemsInfo.none { it.index == target && it.offset + it.size <= listState.layoutInfo.viewportEndOffset }) {
+                listState.scrollToItem(target)
+            }
+            withFrameNanos { }
+            runCatching { firstFocus?.requestFocus() }
+        }
         LazyRow(
             state = listState,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -61,7 +75,7 @@ fun AppsRow(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     AppTile(
                         app, catalog, onClick = { catalog.launch(app.packageName) }, onLongClick = { onEdit(app) },
-                        modifier = (if (i == 0 && firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier)
+                        modifier = (if (i == target && firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier)
                             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus(app) },
                     )
                     Text(

@@ -50,9 +50,14 @@ class AppCatalog(private val context: Context) {
         return dev.mat.shieldlauncher.ui.Accent.of(px)
     }
 
+    /** Told the package of every app this launcher opens, so home can come back to it. */
+    var onLaunched: (String) -> Unit = {}
+
     fun launch(pkg: String): Boolean {
         val intent = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg) ?: return false
-        return runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+        val ok = runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+        if (ok) onLaunched(pkg)
+        return ok
     }
 
     /** Emits the installed list now and whenever a package is added, removed or changed. */

@@ -39,6 +39,7 @@ import dev.mat.shieldlauncher.weather.MINNEAPOLIS
 fun HomeScreen(vm: HomeViewModel) {
     val apps by vm.apps.collectAsStateWithLifecycle()
     val installed by vm.installed.collectAsStateWithLifecycle()
+    val lastApp by vm.lastApp.collectAsStateWithLifecycle()
     val weather by vm.weather.collectAsStateWithLifecycle()
     val nowPlaying by vm.nowPlaying.collectAsStateWithLifecycle()
     val plex by vm.plex.collectAsStateWithLifecycle()
@@ -94,15 +95,17 @@ fun HomeScreen(vm: HomeViewModel) {
                     HistoryDetail(focusedWatch, installed.firstOrNull { it.packageName == focusedWatch?.packageName }?.label)
                     Spacer(Modifier.height(10.dp))
                 }
-                AppsRow(modifier = Modifier.rise(rowsIn), apps = apps, catalog =  vm.catalog, onEdit = { editing = it }, onAllApps = { vm.showAll = true }, firstFocus = firstApp, onFocus = { backdropPkg = it.packageName })
+                AppsRow(modifier = Modifier.rise(rowsIn), apps = apps, catalog =  vm.catalog, onEdit = { editing = it }, onAllApps = { vm.showAll = true }, firstFocus = firstApp, onFocus = { backdropPkg = it.packageName },
+                    focusPkg = lastApp, refocus = vm.homeVisible && visibleHistory.isEmpty())
                 Spacer(Modifier.height(14.dp))
                 NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause, modifier = Modifier.rise(stripIn))
             }
         }
         }
-        // Start on the first Continue watching card, or the first app when there's no history.
-        LaunchedEffect(apps.isNotEmpty(), visibleHistory.isNotEmpty()) {
-            runCatching { if (visibleHistory.isNotEmpty()) firstWatch.requestFocus() else if (apps.isNotEmpty()) firstApp.requestFocus() }
+        // Start on the first Continue watching card; without history the Apps row puts the cursor
+        // on the last app opened.
+        LaunchedEffect(visibleHistory.isNotEmpty()) {
+            runCatching { if (visibleHistory.isNotEmpty()) firstWatch.requestFocus() }
         }
     }
 
