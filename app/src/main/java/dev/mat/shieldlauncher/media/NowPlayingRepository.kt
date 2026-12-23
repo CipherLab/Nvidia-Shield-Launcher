@@ -120,7 +120,8 @@ class NowPlayingRepository(context: Context, private val onSnapshot: (SessionSna
 
     private fun update() {
         snapshotAll()
-        val playing = controllers.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+        // Playing, or between tracks: Spotify buffers/skips on "next" and mustn't blink out.
+        val playing = controllers.firstOrNull { PlaybackStates.isActive(it.playbackState?.state) }
         // A session paused long ago (e.g. Spotify left paused) isn't "now playing".
         val paused = controllers.firstOrNull {
             val st = it.playbackState
@@ -131,16 +132,29 @@ class NowPlayingRepository(context: Context, private val onSnapshot: (SessionSna
         current = c
         val md = c?.metadata
         val title = md?.getString(MediaMetadata.METADATA_KEY_TITLE)
-        _state.value = if (c == null || title.isNullOrBlank()) null else NowPlaying(
+        val next = if (c == null || title.isNullOrBlank()) null else NowPlaying(
             packageName = c.packageName,
             title = title,
             artist = md.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST),
             art = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: md.getBitmap(MediaMetadata.METADATA_KEY_ART),
             isPlaying = c === playing,
         )
+        publish(next)
     }
 
-    companion object { const val STALE_PAUSE_MS = 30 * 60_000L }
+    /** Clears "now playing" only after a short grace, so a brief gap (a track change) doesn't hide it. */
+    private val clear = Runnable { _state.value = null }
+
+    private fun publish(next: NowPlaying?) {
+        handler.removeCallbacks(clear)
+        if (next != null || _state.value == null) _state.value = next
+        else handler.postDelayed(clear, CLEAR_GRACE_MS)
+    }
+
+    companion object {
+        const val STALE_PAUSE_MS = 30 * 60_000L
+        const val CLEAR_GRACE_MS = 3_000L
+    }
 
     private val loggedKeys = mutableSetOf<String>()
 
