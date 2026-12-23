@@ -41,7 +41,7 @@ const val HeroFraction = 0.74f
 /**
  * The artwork behind home, in order of preference:
  * - [music]: the album art of what's playing, lightly blurred;
- * - the owner's own art for the focused app (`assets/art`), sharp;
+ * - the owner's own art for the focused app (`assets/art`), lightly blurred;
  * - the focused app's banner, blurred.
  * It fills the top [fraction] of the screen and fades into the background below.
  */
@@ -60,7 +60,8 @@ fun Backdrop(
             if (music != null) return@withContext Blur.backdrop(cropTo16x9(music), 256, 144, 2).asImageBitmap()
             val pkg = focusedPkg ?: return@withContext null
             cache[pkg] ?: (
-                catalog.customHero(pkg)
+                // Own art: a light blur, keeping its shape. Banners: the heavier blur.
+                catalog.customHero(pkg)?.let { Blur.backdrop(it, 384, maxOf(1, 384 * it.height / it.width), 2) }
                     ?: (catalog.heroArt(pkg) ?: catalog.tileArt(pkg)?.bitmap)?.let { Blur.backdrop(it, 96, 54, 3) }
                 )?.asImageBitmap()?.also { cache[pkg] = it }
         } ?: value
