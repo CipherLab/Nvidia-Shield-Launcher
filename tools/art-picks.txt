@@ -1,0 +1,22 @@
+# <package> <hero|capsule|wide> <url>: picks from SteamGridDB, fetched by fetch-art.sh
+com.plexapp.android hero https://cdn2.steamgriddb.com/hero/3cbc30ac3e2581b2bf74d28edefb5cc1.png
+com.plexapp.android capsule https://cdn2.steamgriddb.com/grid/76414c2ad7a39d438f79d15b3038b404.png
+com.plexapp.android wide https://cdn2.steamgriddb.com/grid/0d0d78ade1337ff79adaab3d91114ded.png
+com.google.android.youtube.tv hero https://cdn2.steamgriddb.com/hero/4a9f57c5dadf5bc6555a2e754ca3cfa7.png
+com.google.android.youtube.tv capsule https://cdn2.steamgriddb.com/grid/e945201fe668e28940b38402ecef5c27.png
+com.google.android.youtube.tv wide https://cdn2.steamgriddb.com/grid/786929ce1b2e187510aca9b04a0f7254.jpg
+com.disney.disneyplus hero https://cdn2.steamgriddb.com/hero/0385da3b46b28eb7b9ea1be3d8665f46.png
+com.disney.disneyplus capsule https://cdn2.steamgriddb.com/grid/169b02496b2253913efe31a5b05f4f66.png
+com.disney.disneyplus wide https://cdn2.steamgriddb.com/grid/792918ed1a0d7f7a50158b62e421b361.png
+com.nvidia.tegrazone3 hero https://cdn2.steamgriddb.com/hero/0f6ddb2a283a68a72f8043454ea2fc59.png
+com.nvidia.tegrazone3 capsule https://cdn2.steamgriddb.com/grid/acc90c264f09d151c7a09da4c06877e8.png
+com.nvidia.tegrazone3 wide https://cdn2.steamgriddb.com/grid/be0d6c7deb6aa38be3d35467377c1341.png
+com.spotify.tv.android hero https://cdn2.steamgriddb.com/hero/784ac113a896b449407e35da48e21d26.png
+com.spotify.tv.android capsule https://cdn2.steamgriddb.com/grid/bde1da07ce950a5092229e1cc652a1f0.png
+com.spotify.tv.android wide https://cdn2.steamgriddb.com/grid/79af524b6f8edc1727e81f0c04fab5db.png
+com.amazon.amazonvideo.livingroom hero https://cdn2.steamgriddb.com/hero/335a226a982096f82928ac9074419477.png
+com.amazon.amazonvideo.livingroom capsule https://cdn2.steamgriddb.com/grid/080ce16e2373f0bd008431d797396ad7.png
+com.amazon.amazonvideo.livingroom wide https://cdn2.steamgriddb.com/grid/e152ea66175587989ee431b09e85b337.png
+com.crunchyroll.crunchyroid hero https://cdn2.steamgriddb.com/hero/9c652755d0405ed9e0455803b3a8b824.png
+com.crunchyroll.crunchyroid capsule https://cdn2.steamgriddb.com/grid/a846f20c53c6ea194cfa18292cf1285a.png
+com.crunchyroll.crunchyroid wide https://cdn2.steamgriddb.com/grid/2c32e46545a397fe29f68800a1e5578f.png

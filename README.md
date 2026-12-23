@@ -23,4 +23,6 @@ Undo: `adb shell appops set dev.mat.shieldlauncher GET_USAGE_STATS default`. Wit
 
 ## Background art
 
-Drop one image per app in `app/src/main/assets/art/<package>.jpg` (see the README there) and rebuild.
+Run `tools/fetch-art.sh` (curl and ImageMagick) to download the SteamGridDB picks into
+`app/src/main/assets/art/`, or drop in your own (see the README there), then rebuild. The images
+aren't in the repo.

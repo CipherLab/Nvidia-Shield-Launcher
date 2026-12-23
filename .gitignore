@@ -7,3 +7,8 @@ local.properties
 .idea/
 *.iml
 .kotlin/
+
+# Background and tile art: fetched locally (tools/fetch-art.sh), not published.
+app/src/main/assets/art/*.jpg
+app/src/main/assets/art/*.png
+app/src/main/assets/art/*.webp
