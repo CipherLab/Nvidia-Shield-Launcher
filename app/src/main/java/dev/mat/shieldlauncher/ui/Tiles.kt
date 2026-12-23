@@ -134,9 +134,22 @@ fun AppTile(
     val art by produceState<TileArt?>(null, app.packageName) {
         value = withContext(Dispatchers.IO) { catalog.tileArt(app.packageName) }
     }
+    // The owner's own art for this tile's shape, if they've added some (assets/art).
+    val wide = width > height * 1.2f
+    val own by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, app.packageName, capsule, wide) {
+        value = withContext(Dispatchers.IO) {
+            when {
+                capsule -> catalog.customCapsule(app.packageName)
+                wide -> catalog.customWide(app.packageName)
+                else -> null
+            }?.asImageBitmap()
+        }
+    }
     FocusTile(width, height, onClick, modifier, onLongClick, focusScale = focusScale) {
         val a = art
+        val o = own
         when {
+            o != null -> Image(o, contentDescription = app.label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             a != null && a.isBanner && capsule -> BannerCapsule(a, app.label)
             a != null && a.isBanner -> Image(
                 a.bitmap.asImageBitmap(), contentDescription = app.label,

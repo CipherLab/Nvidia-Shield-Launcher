@@ -1,13 +1,8 @@
-Background art, one image per app, named by package:
+Own art per app, named by package (all optional; .jpg, .png or .webp):
 
-    com.plexapp.android.jpg
-    com.google.android.youtube.tv.jpg
-    com.disney.disneyplus.jpg
-    com.nvidia.tegrazone3.jpg
-    com.spotify.tv.android.jpg
-    com.amazon.amazonvideo.livingroom.jpg
-    com.crunchyroll.crunchyroid.jpg
+    <package>.jpg           background, shown sharp (1920 wide; heroes 1920x620 work well)
+    <package>.capsule.jpg   tall tile, 2:3 (600x900)
+    <package>.wide.jpg      the wide first tile, about 2:1 (920x430)
 
-.jpg, .png or .webp; 1920x1080 is ideal (wider is scaled down). The top three-quarters of
-the screen shows, and the bottom fades into the row, so keep the interesting part high.
-Shown sharp; apps without one get a blur of their banner.
+The current set came from SteamGridDB (community uploads), converted to JPEG.
+Apps without art fall back to their own banner.

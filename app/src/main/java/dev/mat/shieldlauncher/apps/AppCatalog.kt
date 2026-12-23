@@ -42,7 +42,7 @@ class AppCatalog(private val context: Context) {
         return art
     }
 
-    private val heroCache = android.util.LruCache<String, Bitmap>(6)
+    private val heroCache = android.util.LruCache<String, Bitmap>(32)
 
     /** The app's banner at its own full resolution (up to 1280 px wide), for the big background. */
     fun heroArt(pkg: String): Bitmap? {
@@ -62,17 +62,24 @@ class AppCatalog(private val context: Context) {
 
     private val noCustom = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
-    /**
-     * The owner's own background art for an app, if there is one: `assets/art/<package>.jpg`
-     * (or .png, .webp), up to 1920 px wide. Call off the main thread.
-     */
-    fun customHero(pkg: String): Bitmap? {
-        if (pkg in noCustom) return null
-        heroCache.get("custom:$pkg")?.let { return it }
+    /** The owner's own background art for an app (`assets/art/<package>.jpg`), if any. Off the main thread. */
+    fun customHero(pkg: String): Bitmap? = customArt(pkg, null)
+
+    /** Own art for the tall capsule (`<package>.capsule.jpg`, 2:3), if any. */
+    fun customCapsule(pkg: String): Bitmap? = customArt(pkg, "capsule")
+
+    /** Own art for the wide first tile (`<package>.wide.jpg`, about 2:1), if any. */
+    fun customWide(pkg: String): Bitmap? = customArt(pkg, "wide")
+
+    /** `assets/art/<package>[.<kind>].jpg` (or .png, .webp), up to 1920 px wide. */
+    private fun customArt(pkg: String, kind: String?): Bitmap? {
+        val name = if (kind == null) pkg else "$pkg.$kind"
+        if (name in noCustom) return null
+        heroCache.get("custom:$name")?.let { return it }
         val bmp = listOf("jpg", "jpeg", "png", "webp").firstNotNullOfOrNull { ext ->
-            runCatching { context.assets.open("art/$pkg.$ext").use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull()
+            runCatching { context.assets.open("art/$name.$ext").use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull()
         }?.let { b -> if (b.width > 1920) Bitmap.createScaledBitmap(b, 1920, b.height * 1920 / b.width, true) else b }
-        if (bmp == null) noCustom += pkg else heroCache.put("custom:$pkg", bmp)
+        if (bmp == null) noCustom += name else heroCache.put("custom:$name", bmp)
         return bmp
     }
 
