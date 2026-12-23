@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +35,9 @@ import dev.mat.shieldlauncher.history.WatchEntry
 import dev.mat.shieldlauncher.history.WatchHistory
 import dev.mat.shieldlauncher.weather.MINNEAPOLIS
 
+
+/** How far the row's tiles run off the bottom of the screen. */
+private val BottomBleed = 16.dp
 
 @Composable
 fun HomeScreen(vm: HomeViewModel) {
@@ -83,7 +87,8 @@ fun HomeScreen(vm: HomeViewModel) {
                 NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause)
             }
             Spacer(Modifier.weight(1f))
-            Column {
+            // Pushed down so the tiles run 16 dp off the bottom edge.
+            Column(Modifier.offset(y = BottomBleed)) {
                 if (PLEX_ENABLED) {
                     ContinueRow(plex, onOpen = vm::openPlex, onConnect = { connecting = true }, onRetry = vm::refreshPlex, onFocus = { focused = it })
                     FocusedDetail(focused)
