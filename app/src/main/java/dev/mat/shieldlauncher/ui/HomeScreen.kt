@@ -15,6 +15,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -52,6 +56,13 @@ fun HomeScreen(vm: HomeViewModel) {
     var focusedWatch by remember { mutableStateOf<WatchEntry?>(null) }
     var editingWatch by remember { mutableStateOf<WatchEntry?>(null) }
 
+    // Rows fade in and rise slightly whenever home comes to the front.
+    val enter = remember { Animatable(0f) }
+    LaunchedEffect(vm.homeEntered) {
+        enter.snapTo(0f)
+        enter.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
+    }
+
     if (vm.showAll) {
         AllAppsScreen(installed, vm.catalog, onAddToRow = { adding = it }, onBack = { vm.showAll = false })
     } else {
@@ -61,7 +72,12 @@ fun HomeScreen(vm: HomeViewModel) {
         Column(Modifier.fillMaxSize()) {
             TopBar(weather, MINNEAPOLIS.name)
             Spacer(Modifier.weight(1f))
-            Column(Modifier.padding(bottom = 22.dp)) {
+            Column(
+                Modifier.padding(bottom = 22.dp).graphicsLayer {
+                    alpha = enter.value
+                    translationY = (1f - enter.value) * 28.dp.toPx()
+                },
+            ) {
                 if (PLEX_ENABLED) {
                     ContinueRow(plex, onOpen = vm::openPlex, onConnect = { connecting = true }, onRetry = vm::refreshPlex, onFocus = { focused = it })
                     FocusedDetail(focused)
