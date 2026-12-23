@@ -42,8 +42,6 @@ fun ActionDialog(title: String, options: List<Pair<String, () -> Unit>>, onDismi
 }
 
 @Composable
-fun editOptions(onLeft: () -> Unit, onRight: () -> Unit, onHide: () -> Unit) = listOf(
-    stringResource(R.string.move_left) to onLeft,
-    stringResource(R.string.move_right) to onRight,
+fun editOptions(onHide: () -> Unit) = listOf(
     stringResource(R.string.hide) to onHide,
 )

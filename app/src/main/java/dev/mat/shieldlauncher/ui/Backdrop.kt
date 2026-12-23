@@ -35,8 +35,8 @@ import kotlinx.coroutines.withContext
 const val HeroFraction = 0.74f
 
 /**
- * The focused app's banner as big artwork across the top, fading into the background behind
- * the row, like the Steam Deck's library hero. Apps with only an icon get a soft blur of it.
+ * The focused app's banner, blurred, across the top and fading into the background behind the
+ * row, like the Steam Deck's library hero.
  */
 @Composable
 fun Backdrop(focusedPkg: String?, catalog: AppCatalog, modifier: Modifier = Modifier) {
@@ -44,7 +44,7 @@ fun Backdrop(focusedPkg: String?, catalog: AppCatalog, modifier: Modifier = Modi
     val image by produceState<ImageBitmap?>(null, focusedPkg) {
         val pkg = focusedPkg ?: return@produceState
         value = cache[pkg] ?: withContext(Dispatchers.Default) {
-            (catalog.heroArt(pkg) ?: catalog.tileArt(pkg)?.bitmap?.let { Blur.backdrop(it) })?.asImageBitmap()
+            (catalog.heroArt(pkg) ?: catalog.tileArt(pkg)?.bitmap)?.let { Blur.backdrop(it, 96, 54, 3) }?.asImageBitmap()
         }?.also { cache[pkg] = it }
     }
     // A slow drift and "breathing" zoom on different periods, so it never visibly loops.

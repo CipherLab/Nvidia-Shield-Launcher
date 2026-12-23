@@ -21,6 +21,4 @@
         <item quantity="one">Last opened %d day ago</item>
         <item quantity="other">Last opened %d days ago</item>
     </plurals>
-    <string name="hint_select">Select</string>
-    <string name="hint_options">Hold · Options</string>
 </resources>

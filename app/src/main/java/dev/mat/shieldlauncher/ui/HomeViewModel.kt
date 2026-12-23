@@ -53,9 +53,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val installed: StateFlow<List<InstalledApp>> =
         catalog.changes().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** The row, most recently opened first. */
     val apps: StateFlow<List<InstalledApp>> =
-        combine(rowStore.prefs, installed) { prefs, inst -> AppRowModel.visibleRow(prefs, inst) }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        combine(rowStore.prefs, installed, rowStore.openedAt) { prefs, inst, opened ->
+            AppRowModel.byRecent(AppRowModel.visibleRow(prefs, inst), opened)
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val http = defaultHttp()
     private val clientId by lazy { runBlocking { plexClientId(app) } }

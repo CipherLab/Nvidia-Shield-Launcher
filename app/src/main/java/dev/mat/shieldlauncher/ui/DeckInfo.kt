@@ -46,25 +46,3 @@ fun AppTitle(label: String?, openedAt: Long?, modifier: Modifier = Modifier) {
         }
     }
 }
-
-/** The Deck's button hints, bottom right. */
-@Composable
-fun HintBar(modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().padding(horizontal = EdgePad),
-        horizontalArrangement = Arrangement.spacedBy(22.dp, Alignment.End),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Hint(stringResource(R.string.hint_options))
-        Hint(stringResource(R.string.hint_select))
-    }
-}
-
-@Composable
-private fun Hint(text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-        // The remote's centre button.
-        Box(Modifier.size(14.dp).border(1.5.dp, TextSecondary, CircleShape).padding(3.5.dp).background(TextSecondary, CircleShape))
-        Text(text.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Medium, color = TextSecondary, letterSpacing = 1.sp)
-    }
-}

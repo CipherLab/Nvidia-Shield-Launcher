@@ -25,6 +25,12 @@ object AppRowModel {
         return p.picks.filterNot { it in p.hidden }.mapNotNull { byPkg[it] }
     }
 
+    /** Most recently opened first; apps never opened keep their row order after them. */
+    fun byRecent(row: List<InstalledApp>, openedAt: Map<String, Long>): List<InstalledApp> =
+        row.withIndex()
+            .sortedWith(compareByDescending<IndexedValue<InstalledApp>> { openedAt[it.value.packageName] ?: Long.MIN_VALUE }.thenBy { it.index })
+            .map { it.value }
+
     /** Moves [pkg] past its visible neighbour, skipping hidden and uninstalled picks. */
     fun move(prefs: AppRowPrefs, pkg: String, delta: Int, installed: Set<String>): AppRowPrefs {
         val visible = prefs.picks.filter { it in installed && it !in prefs.hidden }

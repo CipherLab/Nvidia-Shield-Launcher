@@ -75,7 +75,7 @@ fun FocusTile(
 @Composable
 fun AppTile(
     app: InstalledApp, catalog: AppCatalog, onClick: () -> Unit, onLongClick: (() -> Unit)?, modifier: Modifier = Modifier,
-    width: Dp = AppTileW, height: Dp = AppTileH, focusScale: Float = 1.08f,
+    width: Dp = AppTileW, height: Dp = AppTileH, focusScale: Float = 1.08f, capsule: Boolean = false,
 ) {
     val art by produceState<TileArt?>(null, app.packageName) {
         value = withContext(Dispatchers.IO) { catalog.tileArt(app.packageName) }
@@ -83,6 +83,7 @@ fun AppTile(
     FocusTile(width, height, onClick, modifier, onLongClick, focusScale = focusScale, glow = art?.let { Color(it.accent) }) {
         val a = art
         when {
+            a != null && a.isBanner && capsule -> BannerCapsule(a, app.label)
             a != null && a.isBanner -> Image(
                 a.bitmap.asImageBitmap(), contentDescription = app.label,
                 contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
@@ -99,5 +100,22 @@ fun AppTile(
                 )
             }
         }
+    }
+}
+
+/** A tall Steam-style capsule from a wide banner: the banner across the middle on a blur of itself. */
+@Composable
+private fun BannerCapsule(art: TileArt, label: String) {
+    val fill by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, art) {
+        value = withContext(Dispatchers.Default) { Blur.backdrop(art.bitmap, 32, 18, 2).asImageBitmap() }
+    }
+    Box(Modifier.fillMaxSize()) {
+        fill?.let {
+            Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(), alpha = 0.9f)
+        }
+        Image(
+            art.bitmap.asImageBitmap(), contentDescription = label, contentScale = ContentScale.FillWidth,
+            modifier = Modifier.fillMaxSize(), alignment = Alignment.Center,
+        )
     }
 }

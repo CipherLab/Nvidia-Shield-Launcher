@@ -69,22 +69,21 @@ fun HomeScreen(vm: HomeViewModel) {
     )
     val topIn by entrance(0)
     val rowsIn by entrance(90)
-    val stripIn by entrance(180)
     fun Modifier.rise(v: Float) = graphicsLayer { alpha = v; translationY = (1f - v) * 24.dp.toPx() }
 
     if (vm.showAll) {
         AllAppsScreen(installed, vm.catalog, onAddToRow = { adding = it }, onBack = { vm.showAll = false })
     } else {
-        // Steam Deck layout: artwork across the top, a slim status bar, then at the bottom the
-        // focused app's name, the row (focused tile big) and the button hints.
+        // Steam Deck layout: blurred artwork across the top under the clock, then at the bottom the
+        // focused app's name and the row on the bottom edge.
         Box(Modifier.fillMaxSize()) {
         Backdrop(backdropPkg, vm.catalog)
         Column(Modifier.fillMaxSize()) {
-            TopBar(weather, Modifier.rise(topIn)) {
+            TopBar(weather, MINNEAPOLIS.name, Modifier.rise(topIn)) {
                 NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause)
             }
             Spacer(Modifier.weight(1f))
-            Column(Modifier.padding(bottom = 14.dp)) {
+            Column {
                 if (PLEX_ENABLED) {
                     ContinueRow(plex, onOpen = vm::openPlex, onConnect = { connecting = true }, onRetry = vm::refreshPlex, onFocus = { focused = it })
                     FocusedDetail(focused)
@@ -108,7 +107,6 @@ fun HomeScreen(vm: HomeViewModel) {
                     onAllApps = { vm.showAll = true }, firstFocus = firstApp, onFocus = { backdropPkg = it.packageName },
                     focusPkg = lastApp, refocus = vm.homeVisible && visibleHistory.isEmpty(),
                 )
-                HintBar(Modifier.rise(stripIn))
             }
         }
         }
@@ -135,11 +133,8 @@ fun HomeScreen(vm: HomeViewModel) {
     editing?.let { app ->
         ActionDialog(
             app.label,
-            editOptions(
-                onLeft = { vm.moveApp(app.packageName, -1) },
-                onRight = { vm.moveApp(app.packageName, 1) },
-                onHide = { vm.hideApp(app.packageName) },
-            ),
+            // The row orders itself by last opened, so hiding is the only edit.
+            editOptions(onHide = { vm.hideApp(app.packageName) }),
             onDismiss = { editing = null },
         )
     }
