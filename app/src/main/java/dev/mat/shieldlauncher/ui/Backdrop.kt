@@ -61,7 +61,7 @@ fun Backdrop(
             val pkg = focusedPkg ?: return@withContext null
             cache[pkg] ?: (
                 // Own art: a light blur, keeping its shape. Banners: the heavier blur.
-                catalog.customHero(pkg)?.let { Blur.backdrop(it, 384, maxOf(1, 384 * it.height / it.width), 2) }
+                catalog.customHero(pkg)?.let { Blur.backdrop(it, 640, maxOf(1, 640 * it.height / it.width), 2) }
                     ?: (catalog.heroArt(pkg) ?: catalog.tileArt(pkg)?.bitmap)?.let { Blur.backdrop(it, 96, 54, 3) }
                 )?.asImageBitmap()?.also { cache[pkg] = it }
         } ?: value
