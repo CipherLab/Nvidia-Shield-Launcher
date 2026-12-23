@@ -1,7 +1,10 @@
 package dev.mat.shieldlauncher.ui
 
 import android.graphics.Bitmap
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.EaseInOutSine
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -62,6 +65,18 @@ fun Backdrop(
                 )?.asImageBitmap()?.also { cache[pkg] = it }
         } ?: value
     }
+    var under by remember { mutableStateOf<ImageBitmap?>(null) }
+    var over by remember { mutableStateOf<ImageBitmap?>(null) }
+    val fadeIn = remember { Animatable(1f) }
+    LaunchedEffect(image) {
+        val next = image ?: return@LaunchedEffect
+        if (next == over) return@LaunchedEffect
+        under = over
+        over = next
+        fadeIn.snapTo(0f)
+        fadeIn.animateTo(1f, tween(450))
+        under = null
+    }
     // A slow drift and "breathing" zoom on different periods, so it never visibly loops.
     val drift = rememberInfiniteTransition(label = "drift")
     val t by drift.animateFloat(0f, 1f, infiniteRepeatable(tween(36_000, easing = EaseInOutSine), RepeatMode.Reverse), label = "pan")
@@ -69,20 +84,17 @@ fun Backdrop(
 
     Box(modifier.fillMaxSize().background(Background)) {
         Box(Modifier.fillMaxWidth().fillMaxHeight(fraction).clipToBounds()) {
-            Crossfade(
-                targetState = image, animationSpec = tween(450), label = "hero",
-                modifier = Modifier.graphicsLayer {
+            Box(
+                Modifier.fillMaxSize().graphicsLayer {
                     val scale = 1.04f + 0.06f * z
                     scaleX = scale; scaleY = scale
                     translationX = (t - 0.5f) * size.width * 0.03f
                 },
-            ) { img ->
-                if (img != null) {
-                    Image(
-                        img, contentDescription = null, contentScale = ContentScale.Crop,
-                        filterQuality = FilterQuality.High, modifier = Modifier.fillMaxSize(),
-                    )
-                }
+            ) {
+                // The old image stays fully visible underneath while the new one fades in on top,
+                // so the dark background never shows through mid-change (a plain crossfade dims).
+                under?.let { HeroImage(it, 1f) }
+                over?.let { HeroImage(it, fadeIn.value) }
             }
             // Shade under the clock, and a long fade into the background at the bottom.
             Box(
@@ -107,4 +119,12 @@ fun Backdrop(
 private fun cropTo16x9(b: Bitmap): Bitmap {
     val h = minOf(b.height, b.width * 9 / 16)
     return Bitmap.createBitmap(b, 0, (b.height - h) / 2, b.width, h)
+}
+
+@Composable
+private fun HeroImage(img: ImageBitmap, alpha: Float) {
+    Image(
+        img, contentDescription = null, contentScale = ContentScale.Crop, alpha = alpha,
+        filterQuality = FilterQuality.High, modifier = Modifier.fillMaxSize(),
+    )
 }
