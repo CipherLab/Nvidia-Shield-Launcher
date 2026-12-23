@@ -10,7 +10,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
-data class TileArt(val bitmap: Bitmap, val isBanner: Boolean)
+data class TileArt(val bitmap: Bitmap, val isBanner: Boolean, val accent: Int)
 
 /** Installed apps with a TV launch screen, from PackageManager. */
 class AppCatalog(private val context: Context) {
@@ -34,14 +34,21 @@ class AppCatalog(private val context: Context) {
         val art = runCatching {
             val banner = pm.getApplicationBanner(pkg)
                 ?: pm.getLeanbackLaunchIntentForPackage(pkg)?.let { pm.getActivityBanner(it) }
-            if (banner != null) TileArt(banner.toBitmap(320, 180), isBanner = true)
-            else TileArt(pm.getApplicationIcon(pkg).toBitmap(128, 128), isBanner = false)
+            val (bmp, isBanner) = if (banner != null) banner.toBitmap(320, 180) to true
+            else pm.getApplicationIcon(pkg).toBitmap(128, 128) to false
+            TileArt(bmp, isBanner, accentOf(bmp))
         }.getOrNull()
         art?.let { artCache.put(pkg, it) }
         return art
     }
 
     fun clearArt() = artCache.evictAll()
+
+    private fun accentOf(b: Bitmap): Int {
+        val small = Bitmap.createScaledBitmap(b, 48, 27, true)
+        val px = IntArray(48 * 27).also { small.getPixels(it, 0, 48, 0, 0, 48, 27) }
+        return dev.mat.shieldlauncher.ui.Accent.of(px)
+    }
 
     fun launch(pkg: String): Boolean {
         val intent = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg) ?: return false

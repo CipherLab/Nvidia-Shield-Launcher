@@ -79,7 +79,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onHome() { showAll = false }
 
+    /** Whether home is on screen; the rows hide on leaving so returning can fade them in cleanly. */
+    var homeVisible by mutableStateOf(false)
+
+    fun onLeftHome() { homeVisible = false }
+
     fun onResume() {
+        homeVisible = true
         nowPlayingRepo.start()
         refreshPlex()
     }

@@ -21,6 +21,11 @@ class MainActivity : ComponentActivity() {
         setContent { ShieldTheme { HomeScreen(vm) } }
     }
 
+    override fun onStop() {
+        super.onStop()
+        vm.onLeftHome()
+    }
+
     override fun onResume() {
         super.onResume()
         vm.onResume()

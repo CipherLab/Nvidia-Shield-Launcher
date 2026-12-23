@@ -3,6 +3,12 @@ package dev.mat.shieldlauncher.ui
 import android.graphics.Bitmap
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -39,8 +45,20 @@ fun Backdrop(focusedPkg: String?, catalog: AppCatalog, modifier: Modifier = Modi
             catalog.tileArt(pkg)?.bitmap?.let { b: Bitmap -> Blur.backdrop(b).asImageBitmap() }
         }?.also { cache[pkg] = it }
     }
+    // A very slow drift so the screen feels alive without being busy.
+    val drift = rememberInfiniteTransition(label = "drift")
+    val t by drift.animateFloat(0f, 1f, infiniteRepeatable(tween(36_000, easing = EaseInOutSine), RepeatMode.Reverse), label = "pan")
+    // A slow "breathing" zoom on a different period, so the motion never visibly loops.
+    val z by drift.animateFloat(0f, 1f, infiniteRepeatable(tween(23_000, easing = EaseInOutSine), RepeatMode.Reverse), label = "zoom")
     Box(modifier.fillMaxSize().background(Base)) {
-        Crossfade(targetState = image, animationSpec = tween(450), label = "backdrop") { img ->
+        Crossfade(
+            modifier = Modifier.graphicsLayer {
+                val scale = 1.15f + 0.12f * z
+                scaleX = scale; scaleY = scale
+                translationX = (t - 0.5f) * size.width * 0.12f
+                translationY = (0.5f - t) * size.height * 0.06f
+            },
+            targetState = image, animationSpec = tween(450), label = "backdrop") { img ->
             if (img != null) {
                 Image(
                     img, contentDescription = null, contentScale = ContentScale.Crop,

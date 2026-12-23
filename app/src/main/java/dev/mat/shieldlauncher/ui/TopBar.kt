@@ -52,12 +52,13 @@ fun TopBar(weather: Weather?, placeName: String, modifier: Modifier = Modifier) 
     val context = LocalContext.current
 
     Row(modifier.fillMaxWidth().padding(start = EdgePad, end = EdgePad, top = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(time, fontSize = 64.sp, fontWeight = FontWeight.Light, color = TextPrimary, lineHeight = 68.sp)
+        Text(time, fontSize = 68.sp, fontWeight = FontWeight.Light, color = TextPrimary, lineHeight = 70.sp, letterSpacing = (-1).sp)
         Column(Modifier.weight(1f).padding(start = 20.dp)) {
             Text(date, fontSize = 17.sp, color = TextSecondary)
             if (weather != null) {
                 Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("${weather.condition.glyph}  ${weather.temp}°", fontSize = 19.sp, color = TextPrimary)
+                    WeatherIcon(weather.condition, size = 24.dp)
+                    Text("${weather.temp}°", fontSize = 20.sp, color = TextPrimary)
                     Text(
                         stringResource(R.string.weather_high_low, weather.high, weather.low) + "  ·  " + placeName,
                         fontSize = 14.sp, color = TextSecondary,

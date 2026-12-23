@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
+import androidx.tv.material3.Glow
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
@@ -47,6 +48,7 @@ fun FocusTile(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     focusScale: Float = 1.08f,
+    glow: Color? = null,
     content: @Composable () -> Unit,
 ) {
     Surface(
@@ -62,7 +64,10 @@ fun FocusTile(
             focusedContentColor = Color.White,
         ),
         border = ClickableSurfaceDefaults.border(
-            focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = TileShape),
+            focusedBorder = Border(BorderStroke(2.dp, Color.White.copy(alpha = 0.9f)), shape = TileShape),
+        ),
+        glow = ClickableSurfaceDefaults.glow(
+            focusedGlow = Glow(elevationColor = (glow ?: Color.White).copy(alpha = 0.7f), elevation = 20.dp),
         ),
     ) { content() }
 }
@@ -72,7 +77,7 @@ fun AppTile(app: InstalledApp, catalog: AppCatalog, onClick: () -> Unit, onLongC
     val art by produceState<TileArt?>(null, app.packageName) {
         value = withContext(Dispatchers.IO) { catalog.tileArt(app.packageName) }
     }
-    FocusTile(AppTileW, AppTileH, onClick, modifier, onLongClick) {
+    FocusTile(AppTileW, AppTileH, onClick, modifier, onLongClick, glow = art?.let { Color(it.accent) }) {
         val a = art
         when {
             a != null && a.isBanner -> Image(

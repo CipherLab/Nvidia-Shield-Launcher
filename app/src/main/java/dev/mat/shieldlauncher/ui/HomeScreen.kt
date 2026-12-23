@@ -15,6 +15,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -52,6 +57,19 @@ fun HomeScreen(vm: HomeViewModel) {
     var focusedWatch by remember { mutableStateOf<WatchEntry?>(null) }
     var editingWatch by remember { mutableStateOf<WatchEntry?>(null) }
 
+    // Each part fades in and rises a little when home comes to the front, staggered: clock,
+    // then rows, then now-playing. Hidden instantly on leaving, so returning never blinks.
+    @Composable
+    fun entrance(delay: Int) = animateFloatAsState(
+        targetValue = if (vm.homeVisible) 1f else 0f,
+        animationSpec = if (vm.homeVisible) tween(600, delayMillis = 150 + delay, easing = EaseOutCubic) else snap(),
+        label = "enter$delay",
+    )
+    val topIn by entrance(0)
+    val rowsIn by entrance(90)
+    val stripIn by entrance(180)
+    fun Modifier.rise(v: Float) = graphicsLayer { alpha = v; translationY = (1f - v) * 24.dp.toPx() }
+
     if (vm.showAll) {
         AllAppsScreen(installed, vm.catalog, onAddToRow = { adding = it }, onBack = { vm.showAll = false })
     } else {
@@ -59,7 +77,7 @@ fun HomeScreen(vm: HomeViewModel) {
         Box(Modifier.fillMaxSize()) {
         Backdrop(backdropPkg, vm.catalog)
         Column(Modifier.fillMaxSize()) {
-            TopBar(weather, MINNEAPOLIS.name)
+            TopBar(weather, MINNEAPOLIS.name, Modifier.rise(topIn))
             Spacer(Modifier.weight(1f))
             Column(Modifier.padding(bottom = 22.dp)) {
                 if (PLEX_ENABLED) {
@@ -76,9 +94,9 @@ fun HomeScreen(vm: HomeViewModel) {
                     HistoryDetail(focusedWatch, installed.firstOrNull { it.packageName == focusedWatch?.packageName }?.label)
                     Spacer(Modifier.height(10.dp))
                 }
-                AppsRow(apps, vm.catalog, onEdit = { editing = it }, onAllApps = { vm.showAll = true }, firstFocus = firstApp, onFocus = { backdropPkg = it.packageName })
+                AppsRow(modifier = Modifier.rise(rowsIn), apps = apps, catalog =  vm.catalog, onEdit = { editing = it }, onAllApps = { vm.showAll = true }, firstFocus = firstApp, onFocus = { backdropPkg = it.packageName })
                 Spacer(Modifier.height(14.dp))
-                NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause)
+                NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause, modifier = Modifier.rise(stripIn))
             }
         }
         }
