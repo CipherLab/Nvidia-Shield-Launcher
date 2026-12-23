@@ -19,6 +19,13 @@ class AppRowStore(private val context: Context) {
         p[picksKey]?.let { AppRowPrefs(it.split('\n').filter(String::isNotBlank), p[hiddenKey] ?: emptySet()) }
     }
 
+    private val lastKey = stringPreferencesKey("last_app")
+
+    /** The last app opened from the launcher, or null before the first. */
+    val lastApp: Flow<String?> = context.launcherPrefs.data.catch { emit(emptyPreferences()) }.map { it[lastKey] }
+
+    suspend fun setLastApp(pkg: String) { context.launcherPrefs.edit { it[lastKey] = pkg } }
+
     suspend fun save(prefs: AppRowPrefs) {
         context.launcherPrefs.edit {
             it[picksKey] = prefs.picks.joinToString("\n")
