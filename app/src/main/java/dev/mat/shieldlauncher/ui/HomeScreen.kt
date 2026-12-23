@@ -90,7 +90,7 @@ fun HomeScreen(vm: HomeViewModel) {
         Backdrop(backdropPkg, vm.catalog, music = music)
         Column(Modifier.fillMaxSize()) {
             TopBar(weather, MINNEAPOLIS.name, Modifier.rise(topIn)) {
-                NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause)
+                NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause, onNext = vm.nowPlayingRepo::skipNext)
             }
             Spacer(Modifier.weight(1f))
             // Pushed down so the tiles run off the bottom edge a little.

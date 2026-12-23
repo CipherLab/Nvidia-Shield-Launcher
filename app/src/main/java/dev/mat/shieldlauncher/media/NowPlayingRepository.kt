@@ -169,4 +169,6 @@ class NowPlayingRepository(context: Context, private val onSnapshot: (SessionSna
         val c = current ?: return
         if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause() else c.transportControls.play()
     }
+
+    fun skipNext() { current?.transportControls?.skipToNext() }
 }
