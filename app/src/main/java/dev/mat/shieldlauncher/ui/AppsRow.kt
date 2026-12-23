@@ -79,7 +79,7 @@ fun AppsRow(
             state = listState,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Bottom,
-            // Room above the tiles for the focus glow; below, they run off the bottom of the screen.
+            // Room above the tiles for the focused one to grow into; below, they run off the bottom of the screen.
             contentPadding = PaddingValues(start = EdgePad, end = EdgePad, top = 14.dp),
         ) {
             itemsIndexed(apps, key = { _, a -> a.packageName }) { i, app ->
