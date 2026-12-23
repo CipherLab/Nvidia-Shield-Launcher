@@ -39,12 +39,24 @@ import dev.mat.shieldlauncher.history.WatchHistory
 import dev.mat.shieldlauncher.weather.MINNEAPOLIS
 
 
+/** How long after home appears the row may still take a new order. */
+private const val REORDER_WINDOW_MS = 2_000L
+
 /** How far the row's tiles run off the bottom of the screen. */
 private val BottomBleed = 8.dp
 
 @Composable
 fun HomeScreen(vm: HomeViewModel) {
-    val apps by vm.apps.collectAsStateWithLifecycle()
+    val latestApps by vm.apps.collectAsStateWithLifecycle()
+    // The row as shown. A new order (an app just opened moves to the front) waits until home is
+    // off screen or still fading in, so the tile doesn't jump left just before the app opens.
+    // Apps added, removed or hidden show at once.
+    var apps by remember { mutableStateOf(latestApps) }
+    LaunchedEffect(latestApps, vm.homeVisible) {
+        val sameApps = apps.map { it.packageName }.toSet() == latestApps.map { it.packageName }.toSet()
+        val settling = System.currentTimeMillis() - vm.resumedAt < REORDER_WINDOW_MS
+        if (!sameApps || !vm.homeVisible || settling) apps = latestApps
+    }
     val installed by vm.installed.collectAsStateWithLifecycle()
     val lastApp by vm.lastApp.collectAsStateWithLifecycle()
     val openedAt by vm.openedAt.collectAsStateWithLifecycle()

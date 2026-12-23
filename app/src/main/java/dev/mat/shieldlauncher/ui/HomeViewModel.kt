@@ -119,8 +119,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
+    /** When home last came to the front; the row may still reorder while it fades in. */
+    var resumedAt = 0L
+        private set
+
     fun onResume() {
         homeVisible = true
+        resumedAt = System.currentTimeMillis()
         lastInputAt = System.currentTimeMillis()
         viewModelScope.launch { usage.value = withContext(Dispatchers.IO) { usageRepo.read() } }
         nowPlayingRepo.start()
