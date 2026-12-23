@@ -1,5 +1,6 @@
 package dev.mat.shieldlauncher.ui
 
+import android.graphics.Bitmap
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.EaseInOutSine
 import androidx.compose.animation.core.RepeatMode
@@ -35,17 +36,30 @@ import kotlinx.coroutines.withContext
 const val HeroFraction = 0.74f
 
 /**
- * The focused app's banner, blurred, across the top and fading into the background behind the
- * row, like the Steam Deck's library hero.
+ * The artwork behind home, in order of preference:
+ * - [music]: the album art of what's playing, blurred;
+ * - the owner's own art for the focused app (`assets/art`), sharp;
+ * - the focused app's banner, blurred.
+ * It fills the top [fraction] of the screen and fades into the background below.
  */
 @Composable
-fun Backdrop(focusedPkg: String?, catalog: AppCatalog, modifier: Modifier = Modifier) {
+fun Backdrop(
+    focusedPkg: String?,
+    catalog: AppCatalog,
+    modifier: Modifier = Modifier,
+    music: Bitmap? = null,
+    fraction: Float = HeroFraction,
+) {
     val cache = remember { mutableMapOf<String, ImageBitmap>() }
-    val image by produceState<ImageBitmap?>(null, focusedPkg) {
-        val pkg = focusedPkg ?: return@produceState
-        value = cache[pkg] ?: withContext(Dispatchers.Default) {
-            (catalog.heroArt(pkg) ?: catalog.tileArt(pkg)?.bitmap)?.let { Blur.backdrop(it, 96, 54, 3) }?.asImageBitmap()
-        }?.also { cache[pkg] = it }
+    val image by produceState<ImageBitmap?>(null, focusedPkg, music) {
+        value = withContext(Dispatchers.Default) {
+            if (music != null) return@withContext Blur.backdrop(music, 96, 54, 3).asImageBitmap()
+            val pkg = focusedPkg ?: return@withContext null
+            cache[pkg] ?: (
+                catalog.customHero(pkg)
+                    ?: (catalog.heroArt(pkg) ?: catalog.tileArt(pkg)?.bitmap)?.let { Blur.backdrop(it, 96, 54, 3) }
+                )?.asImageBitmap()?.also { cache[pkg] = it }
+        } ?: value
     }
     // A slow drift and "breathing" zoom on different periods, so it never visibly loops.
     val drift = rememberInfiniteTransition(label = "drift")
@@ -53,7 +67,7 @@ fun Backdrop(focusedPkg: String?, catalog: AppCatalog, modifier: Modifier = Modi
     val z by drift.animateFloat(0f, 1f, infiniteRepeatable(tween(23_000, easing = EaseInOutSine), RepeatMode.Reverse), label = "zoom")
 
     Box(modifier.fillMaxSize().background(Background)) {
-        Box(Modifier.fillMaxWidth().fillMaxHeight(HeroFraction).clipToBounds()) {
+        Box(Modifier.fillMaxWidth().fillMaxHeight(fraction).clipToBounds()) {
             Crossfade(
                 targetState = image, animationSpec = tween(450), label = "hero",
                 modifier = Modifier.graphicsLayer {
@@ -69,7 +83,7 @@ fun Backdrop(focusedPkg: String?, catalog: AppCatalog, modifier: Modifier = Modi
                     )
                 }
             }
-            // Shade under the status bar, and a long fade into the background at the bottom.
+            // Shade under the clock, and a long fade into the background at the bottom.
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(

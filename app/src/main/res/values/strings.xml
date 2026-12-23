@@ -21,4 +21,6 @@
         <item quantity="one">Last opened %d day ago</item>
         <item quantity="other">Last opened %d days ago</item>
     </plurals>
+    <string name="playtime_hm">Last two weeks: %1$d h %2$d min</string>
+    <string name="playtime_m">Last two weeks: %1$d min</string>
 </resources>

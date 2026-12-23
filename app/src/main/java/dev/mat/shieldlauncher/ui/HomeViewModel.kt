@@ -14,6 +14,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import dev.mat.shieldlauncher.apps.UsageSnapshot
+import dev.mat.shieldlauncher.apps.UsageRepository
+import dev.mat.shieldlauncher.apps.Usage
 import dev.mat.shieldlauncher.LauncherApp
 import dev.mat.shieldlauncher.history.WatchEntry
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,20 +48,30 @@ import kotlinx.coroutines.runBlocking
 const val PLEX_ENABLED = false
 
 
+/** How long home waits without input before going to idle mode. */
+const val IDLE_AFTER_MS = 2 * 60_000L
+
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val catalog = AppCatalog(app)
     private val rowStore = AppRowStore(app)
 
     /** Home puts the cursor back on this app each time it comes up. */
     val lastApp: StateFlow<String?> = rowStore.lastApp.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val openedAt: StateFlow<Map<String, Long>> = rowStore.openedAt.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    private val usageRepo = UsageRepository(app)
+    /** Android's usage statistics, re-read each time home comes up. */
+    val usage = MutableStateFlow(UsageSnapshot())
+
+    /** When each app was last used: opened from here, or (with usage access) any other way. */
+    val openedAt: StateFlow<Map<String, Long>> =
+        combine(rowStore.openedAt, usage) { own, u -> Usage.merge(own, u.lastUsed) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     val installed: StateFlow<List<InstalledApp>> =
         catalog.changes().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** The row, most recently opened first. */
     val apps: StateFlow<List<InstalledApp>> =
-        combine(rowStore.prefs, installed, rowStore.openedAt) { prefs, inst, opened ->
+        combine(rowStore.prefs, installed, openedAt) { prefs, inst, opened ->
             AppRowModel.byRecent(AppRowModel.visibleRow(prefs, inst), opened)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -88,10 +104,25 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Whether home is on screen; the rows hide on leaving so returning can fade them in cleanly. */
     var homeVisible by mutableStateOf(false)
 
-    fun onLeftHome() { homeVisible = false }
+    fun onLeftHome() { homeVisible = false; idle = false }
+
+    /** Idle mode: a big clock over slow artwork after a while with no remote input on home. */
+    var idle by mutableStateOf(false)
+        private set
+    private var lastInputAt = System.currentTimeMillis()
+
+    /** Any remote key. Returns true when it only woke the screen from idle (so it's swallowed). */
+    fun onInput(): Boolean {
+        lastInputAt = System.currentTimeMillis()
+        if (!idle) return false
+        idle = false
+        return true
+    }
 
     fun onResume() {
         homeVisible = true
+        lastInputAt = System.currentTimeMillis()
+        viewModelScope.launch { usage.value = withContext(Dispatchers.IO) { usageRepo.read() } }
         nowPlayingRepo.start()
         refreshPlex()
     }
@@ -99,6 +130,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val nowPlaying: StateFlow<NowPlaying?> = nowPlayingRepo.state
 
     init {
+        viewModelScope.launch {
+            while (true) {
+                delay(5_000)
+                if (homeVisible && !showAll && !idle && System.currentTimeMillis() - lastInputAt > IDLE_AFTER_MS) idle = true
+            }
+        }
         catalog.onLaunched = { pkg -> viewModelScope.launch { runCatching { rowStore.setLastApp(pkg, System.currentTimeMillis()) } } }
         if (PLEX_ENABLED) viewModelScope.launch {
             session = sessions.get()?.also { plexApi.base = it.base }

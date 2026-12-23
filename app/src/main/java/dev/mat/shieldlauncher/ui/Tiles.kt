@@ -45,6 +45,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import dev.mat.shieldlauncher.apps.AppCatalog
+import dev.mat.shieldlauncher.sound.UiSounds
 import dev.mat.shieldlauncher.apps.InstalledApp
 
 /** Square corners, like the Deck's tiles. */
@@ -74,6 +75,7 @@ fun FocusTile(
     // Shine: 0 to 1 once each time the tile takes focus.
     val shine = remember { Animatable(1f) }
     LaunchedEffect(focused) {
+        if (focused) UiSounds.moved()
         if (focused) { shine.snapTo(0f); shine.animateTo(1f, tween(1300, easing = FastOutSlowInEasing)) }
     }
     // Outline pulse, only running on the focused tile.
@@ -82,7 +84,7 @@ fun FocusTile(
             .animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = EaseInOutSine), RepeatMode.Reverse), label = "pulse")
     } else null
     Surface(
-        onClick = onClick,
+        onClick = { UiSounds.selected(); onClick() },
         onLongClick = onLongClick,
         interactionSource = interaction,
         modifier = modifier.size(width, height),

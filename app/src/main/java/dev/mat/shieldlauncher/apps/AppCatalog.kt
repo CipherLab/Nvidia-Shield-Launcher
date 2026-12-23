@@ -60,7 +60,23 @@ class AppCatalog(private val context: Context) {
         return bmp
     }
 
-    fun clearArt() { artCache.evictAll(); heroCache.evictAll() }
+    private val noCustom = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    /**
+     * The owner's own background art for an app, if there is one: `assets/art/<package>.jpg`
+     * (or .png, .webp), up to 1920 px wide. Call off the main thread.
+     */
+    fun customHero(pkg: String): Bitmap? {
+        if (pkg in noCustom) return null
+        heroCache.get("custom:$pkg")?.let { return it }
+        val bmp = listOf("jpg", "jpeg", "png", "webp").firstNotNullOfOrNull { ext ->
+            runCatching { context.assets.open("art/$pkg.$ext").use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull()
+        }?.let { b -> if (b.width > 1920) Bitmap.createScaledBitmap(b, 1920, b.height * 1920 / b.width, true) else b }
+        if (bmp == null) noCustom += pkg else heroCache.put("custom:$pkg", bmp)
+        return bmp
+    }
+
+    fun clearArt() { artCache.evictAll(); heroCache.evictAll(); noCustom.clear() }
 
     private fun accentOf(b: Bitmap): Int {
         val small = Bitmap.createScaledBitmap(b, 48, 27, true)

@@ -1,6 +1,8 @@
 package dev.mat.shieldlauncher
 
 import android.os.Bundle
+import android.view.KeyEvent
+import dev.mat.shieldlauncher.sound.UiSounds
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -19,6 +21,20 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() = Unit
         })
         setContent { ShieldTheme { HomeScreen(vm) } }
+    }
+
+    /** Every remote key: for the move tick, and to wake from idle (that first key does nothing else). */
+    private var swallowUp = -1
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            UiSounds.keyPressed()
+            if (vm.onInput()) { swallowUp = event.keyCode; return true }
+        } else if (event.action == KeyEvent.ACTION_UP && event.keyCode == swallowUp) {
+            swallowUp = -1
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onStop() {

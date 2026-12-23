@@ -15,6 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.ui.Modifier
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.animateFloatAsState
@@ -45,6 +48,7 @@ fun HomeScreen(vm: HomeViewModel) {
     val installed by vm.installed.collectAsStateWithLifecycle()
     val lastApp by vm.lastApp.collectAsStateWithLifecycle()
     val openedAt by vm.openedAt.collectAsStateWithLifecycle()
+    val usage by vm.usage.collectAsStateWithLifecycle()
     val weather by vm.weather.collectAsStateWithLifecycle()
     val nowPlaying by vm.nowPlaying.collectAsStateWithLifecycle()
     val plex by vm.plex.collectAsStateWithLifecycle()
@@ -81,7 +85,9 @@ fun HomeScreen(vm: HomeViewModel) {
         // Steam Deck layout: blurred artwork across the top under the clock, then at the bottom the
         // focused app's name and the row on the bottom edge.
         Box(Modifier.fillMaxSize()) {
-        Backdrop(backdropPkg, vm.catalog)
+        // While music plays, its album art is the background.
+        val music = nowPlaying?.takeIf { it.isPlaying }?.art
+        Backdrop(backdropPkg, vm.catalog, music = music)
         Column(Modifier.fillMaxSize()) {
             TopBar(weather, MINNEAPOLIS.name, Modifier.rise(topIn)) {
                 NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause)
@@ -105,6 +111,7 @@ fun HomeScreen(vm: HomeViewModel) {
                 }
                 AppTitle(
                     apps.firstOrNull { it.packageName == backdropPkg }?.label, openedAt[backdropPkg],
+                    usage.recentForegroundMs[backdropPkg],
                     Modifier.rise(rowsIn),
                 )
                 AppsRow(
@@ -113,6 +120,10 @@ fun HomeScreen(vm: HomeViewModel) {
                     focusPkg = lastApp, refocus = vm.homeVisible && visibleHistory.isEmpty(),
                 )
             }
+        }
+        // Idle mode fades in over everything after a while with no input; any key wakes it.
+        AnimatedVisibility(vm.idle, enter = fadeIn(tween(1500)), exit = fadeOut(tween(350))) {
+            AmbientScreen(backdropPkg, vm.catalog, weather, MINNEAPOLIS.name, nowPlaying, music)
         }
         }
         // Start on the first Continue watching card; without history the Apps row puts the cursor

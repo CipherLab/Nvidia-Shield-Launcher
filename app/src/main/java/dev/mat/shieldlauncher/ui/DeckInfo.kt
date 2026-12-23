@@ -22,12 +22,13 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import dev.mat.shieldlauncher.R
 import dev.mat.shieldlauncher.apps.OpenedAt
+import dev.mat.shieldlauncher.apps.Usage
 import dev.mat.shieldlauncher.ui.theme.TextPrimary
 import dev.mat.shieldlauncher.ui.theme.TextSecondary
 
-/** The focused app's name over the artwork, with when it was last opened in small capitals. */
+/** The focused app's name over the artwork; below, in small capitals, when it was last opened and for how long lately. */
 @Composable
-fun AppTitle(label: String?, openedAt: Long?, modifier: Modifier = Modifier) {
+fun AppTitle(label: String?, openedAt: Long?, recentMs: Long?, modifier: Modifier = Modifier) {
     if (label == null) return
     val sub = openedAt?.let {
         when (val d = OpenedAt.daysAgo(it, System.currentTimeMillis())) {
@@ -36,13 +37,19 @@ fun AppTitle(label: String?, openedAt: Long?, modifier: Modifier = Modifier) {
             else -> pluralStringResource(R.plurals.opened_days_ago, d.toInt(), d.toInt())
         }
     }
+    val played = Usage.playtime(recentMs)?.let {
+        if (it.hours > 0) stringResource(R.string.playtime_hm, it.hours.toInt(), it.minutes.toInt())
+        else stringResource(R.string.playtime_m, it.minutes.toInt())
+    }
+    // Like the Deck: "LAST OPENED TODAY  ·  LAST TWO WEEKS: 3 H 20 MIN".
+    val line = listOfNotNull(sub, played).joinToString("  ·  ").ifEmpty { null }
     Column(modifier.padding(start = EdgePad)) {
         Text(
             label, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = TextPrimary,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        if (sub != null) {
-            Text(sub.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TextSecondary, letterSpacing = 1.2.sp)
+        if (line != null) {
+            Text(line.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TextSecondary, letterSpacing = 1.2.sp)
         }
     }
 }
