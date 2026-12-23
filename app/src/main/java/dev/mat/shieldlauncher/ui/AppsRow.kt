@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -48,7 +50,7 @@ private fun rememberPinStart(edgePx: Float) = remember(edgePx) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun AppsRow(
     apps: List<InstalledApp>,
@@ -75,7 +77,9 @@ fun AppsRow(
     val edgePx = with(LocalDensity.current) { EdgePad.toPx() }
     CompositionLocalProvider(LocalBringIntoViewSpec provides rememberPinStart(edgePx)) {
         LazyRow(
-            modifier = modifier,
+            // Coming back down from the top bar lands on the tile you left, not whichever is
+            // geometrically closest to the button above.
+            modifier = modifier.focusRestorer { firstFocus ?: FocusRequester.Default },
             state = listState,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Bottom,
