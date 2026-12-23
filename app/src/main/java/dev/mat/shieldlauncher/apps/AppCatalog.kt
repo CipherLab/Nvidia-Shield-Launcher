@@ -34,7 +34,7 @@ class AppCatalog(private val context: Context) {
         val art = runCatching {
             val banner = pm.getApplicationBanner(pkg)
                 ?: pm.getLeanbackLaunchIntentForPackage(pkg)?.let { pm.getActivityBanner(it) }
-            val (bmp, isBanner) = if (banner != null) banner.toBitmap(320, 180) to true
+            val (bmp, isBanner) = if (banner != null) banner.toBitmap(576, 324) to true
             else pm.getApplicationIcon(pkg).toBitmap(128, 128) to false
             TileArt(bmp, isBanner, accentOf(bmp))
         }.getOrNull()
@@ -42,7 +42,48 @@ class AppCatalog(private val context: Context) {
         return art
     }
 
-    fun clearArt() = artCache.evictAll()
+    private val heroCache = android.util.LruCache<String, Bitmap>(32)
+
+    /** The app's banner at its own full resolution (up to 1280 px wide), for the big background. */
+    fun heroArt(pkg: String): Bitmap? {
+        heroCache.get(pkg)?.let { return it }
+        val bmp = runCatching {
+            val d = pm.getApplicationBanner(pkg)
+                ?: pm.getLeanbackLaunchIntentForPackage(pkg)?.let { pm.getActivityBanner(it) }
+                ?: return null
+            val w = d.intrinsicWidth.takeIf { it > 0 } ?: 320
+            val h = d.intrinsicHeight.takeIf { it > 0 } ?: 180
+            val scale = minOf(1f, 1280f / w)
+            d.toBitmap((w * scale).toInt(), (h * scale).toInt())
+        }.getOrNull()
+        bmp?.let { heroCache.put(pkg, it) }
+        return bmp
+    }
+
+    private val noCustom = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    /** The owner's own background art for an app (`assets/art/<package>.jpg`), if any. Off the main thread. */
+    fun customHero(pkg: String): Bitmap? = customArt(pkg, null)
+
+    /** Own art for the tall capsule (`<package>.capsule.jpg`, 2:3), if any. */
+    fun customCapsule(pkg: String): Bitmap? = customArt(pkg, "capsule")
+
+    /** Own art for the wide first tile (`<package>.wide.jpg`, about 2:1), if any. */
+    fun customWide(pkg: String): Bitmap? = customArt(pkg, "wide")
+
+    /** `assets/art/<package>[.<kind>].jpg` (or .png, .webp), up to 1920 px wide. */
+    private fun customArt(pkg: String, kind: String?): Bitmap? {
+        val name = if (kind == null) pkg else "$pkg.$kind"
+        if (name in noCustom) return null
+        heroCache.get("custom:$name")?.let { return it }
+        val bmp = listOf("jpg", "jpeg", "png", "webp").firstNotNullOfOrNull { ext ->
+            runCatching { context.assets.open("art/$name.$ext").use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull()
+        }?.let { b -> if (b.width > 1920) Bitmap.createScaledBitmap(b, 1920, b.height * 1920 / b.width, true) else b }
+        if (bmp == null) noCustom += name else heroCache.put("custom:$name", bmp)
+        return bmp
+    }
+
+    fun clearArt() { artCache.evictAll(); heroCache.evictAll(); noCustom.clear() }
 
     private fun accentOf(b: Bitmap): Int {
         val small = Bitmap.createScaledBitmap(b, 48, 27, true)

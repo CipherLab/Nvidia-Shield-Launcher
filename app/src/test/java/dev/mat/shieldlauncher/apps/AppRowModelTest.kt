@@ -55,4 +55,10 @@ class AppRowModelTest {
         assertEquals(listOf("a", "x", "h", "c", "b"), AppRowModel.move(prefs, "b", 1, installed).picks)
         assertEquals(listOf("b", "a", "x", "h", "c"), AppRowModel.move(prefs, "b", -1, installed).picks)
     }
+
+    @Test fun byRecentPutsLastOpenedFirstAndKeepsTheRestInOrder() {
+        val row = listOf("a", "b", "c", "d").map { InstalledApp(it, it) }
+        val out = AppRowModel.byRecent(row, mapOf("c" to 200L, "b" to 100L))
+        org.junit.Assert.assertEquals(listOf("c", "b", "a", "d"), out.map { it.packageName })
+    }
 }

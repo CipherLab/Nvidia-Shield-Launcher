@@ -9,6 +9,7 @@ import dev.mat.shieldlauncher.media.NowPlayingRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /** Continue watching (row and recording) is parked for now (owner, 2026-12-20). */
 const val CONTINUE_WATCHING_ENABLED = false
@@ -22,6 +23,11 @@ private val MUSIC_APPS = setOf("com.spotify.tv.android", "com.google.android.you
  */
 class LauncherApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    override fun onCreate() {
+        super.onCreate()
+        scope.launch(Dispatchers.IO) { runCatching { dev.mat.shieldlauncher.sound.UiSounds.init(this@LauncherApp) } }
+    }
     val history by lazy { HistoryStore(this, scope) }
     /** Each app's "back to what's playing" link, by app and title. Lost on restart. */
     private val resumeLinks = mutableMapOf<String, PendingIntent>()

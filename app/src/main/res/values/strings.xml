@@ -15,4 +15,12 @@
     <string name="plex_unavailable_hint">Retrying…</string>
     <string name="weather_high_low">H %1$d° · L %2$d°</string>
     <string name="remove">Remove</string>
+    <string name="opened_today">Last opened today</string>
+    <string name="opened_yesterday">Last opened yesterday</string>
+    <plurals name="opened_days_ago">
+        <item quantity="one">Last opened %d day ago</item>
+        <item quantity="other">Last opened %d days ago</item>
+    </plurals>
+    <string name="playtime_hm">Last two weeks: %1$d h %2$d min</string>
+    <string name="playtime_m">Last two weeks: %1$d min</string>
 </resources>

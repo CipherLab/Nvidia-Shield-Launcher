@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,6 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.ui.Modifier
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.animateFloatAsState
@@ -35,11 +39,16 @@ import dev.mat.shieldlauncher.history.WatchHistory
 import dev.mat.shieldlauncher.weather.MINNEAPOLIS
 
 
+/** How far the row's tiles run off the bottom of the screen. */
+private val BottomBleed = 8.dp
+
 @Composable
 fun HomeScreen(vm: HomeViewModel) {
     val apps by vm.apps.collectAsStateWithLifecycle()
     val installed by vm.installed.collectAsStateWithLifecycle()
     val lastApp by vm.lastApp.collectAsStateWithLifecycle()
+    val openedAt by vm.openedAt.collectAsStateWithLifecycle()
+    val usage by vm.usage.collectAsStateWithLifecycle()
     val weather by vm.weather.collectAsStateWithLifecycle()
     val nowPlaying by vm.nowPlaying.collectAsStateWithLifecycle()
     val plex by vm.plex.collectAsStateWithLifecycle()
@@ -68,19 +77,24 @@ fun HomeScreen(vm: HomeViewModel) {
     )
     val topIn by entrance(0)
     val rowsIn by entrance(90)
-    val stripIn by entrance(180)
     fun Modifier.rise(v: Float) = graphicsLayer { alpha = v; translationY = (1f - v) * 24.dp.toPx() }
 
     if (vm.showAll) {
         AllAppsScreen(installed, vm.catalog, onAddToRow = { adding = it }, onBack = { vm.showAll = false })
     } else {
-        // Stacked top to bottom so the sections can never overlap.
+        // Steam Deck layout: blurred artwork across the top under the clock, then at the bottom the
+        // focused app's name and the row on the bottom edge.
         Box(Modifier.fillMaxSize()) {
-        Backdrop(backdropPkg, vm.catalog)
+        // While music plays, its album art is the background.
+        val music = nowPlaying?.takeIf { it.isPlaying }?.art
+        Backdrop(backdropPkg, vm.catalog, music = music)
         Column(Modifier.fillMaxSize()) {
-            TopBar(weather, MINNEAPOLIS.name, Modifier.rise(topIn))
+            TopBar(weather, MINNEAPOLIS.name, Modifier.rise(topIn)) {
+                NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause, onNext = vm.nowPlayingRepo::skipNext)
+            }
             Spacer(Modifier.weight(1f))
-            Column(Modifier.padding(bottom = 22.dp)) {
+            // Pushed down so the tiles run off the bottom edge a little.
+            Column(Modifier.offset(y = BottomBleed)) {
                 if (PLEX_ENABLED) {
                     ContinueRow(plex, onOpen = vm::openPlex, onConnect = { connecting = true }, onRetry = vm::refreshPlex, onFocus = { focused = it })
                     FocusedDetail(focused)
@@ -95,11 +109,21 @@ fun HomeScreen(vm: HomeViewModel) {
                     HistoryDetail(focusedWatch, installed.firstOrNull { it.packageName == focusedWatch?.packageName }?.label)
                     Spacer(Modifier.height(10.dp))
                 }
-                AppsRow(modifier = Modifier.rise(rowsIn), apps = apps, catalog =  vm.catalog, onEdit = { editing = it }, onAllApps = { vm.showAll = true }, firstFocus = firstApp, onFocus = { backdropPkg = it.packageName },
-                    focusPkg = lastApp, refocus = vm.homeVisible && visibleHistory.isEmpty())
-                Spacer(Modifier.height(14.dp))
-                NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause, modifier = Modifier.rise(stripIn))
+                AppTitle(
+                    apps.firstOrNull { it.packageName == backdropPkg }?.label, openedAt[backdropPkg],
+                    usage.recentForegroundMs[backdropPkg],
+                    Modifier.rise(rowsIn),
+                )
+                AppsRow(
+                    modifier = Modifier.rise(rowsIn), apps = apps, catalog = vm.catalog, onEdit = { editing = it },
+                    onAllApps = { vm.showAll = true }, firstFocus = firstApp, onFocus = { backdropPkg = it.packageName },
+                    focusPkg = lastApp, refocus = vm.homeVisible && visibleHistory.isEmpty(),
+                )
             }
+        }
+        // Idle mode fades in over everything after a while with no input; any key wakes it.
+        AnimatedVisibility(vm.idle, enter = fadeIn(tween(1500)), exit = fadeOut(tween(350))) {
+            AmbientScreen(backdropPkg, vm.catalog, weather, MINNEAPOLIS.name, nowPlaying, music)
         }
         }
         // Start on the first Continue watching card; without history the Apps row puts the cursor
@@ -125,11 +149,8 @@ fun HomeScreen(vm: HomeViewModel) {
     editing?.let { app ->
         ActionDialog(
             app.label,
-            editOptions(
-                onLeft = { vm.moveApp(app.packageName, -1) },
-                onRight = { vm.moveApp(app.packageName, 1) },
-                onHide = { vm.hideApp(app.packageName) },
-            ),
+            // The row orders itself by last opened, so hiding is the only edit.
+            editOptions(onHide = { vm.hideApp(app.packageName) }),
             onDismiss = { editing = null },
         )
     }

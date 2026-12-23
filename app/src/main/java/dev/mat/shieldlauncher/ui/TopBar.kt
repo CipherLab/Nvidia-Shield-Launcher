@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -37,9 +39,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Big clock, date and today's weather (top-left); Settings (top-right). */
+/** Big clock, date and today's weather (top-left); [end] (now playing) and Settings (top-right). */
 @Composable
-fun TopBar(weather: Weather?, placeName: String, modifier: Modifier = Modifier) {
+fun TopBar(weather: Weather?, placeName: String, modifier: Modifier = Modifier, end: @Composable () -> Unit = {}) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -66,6 +68,8 @@ fun TopBar(weather: Weather?, placeName: String, modifier: Modifier = Modifier) 
                 }
             }
         }
+        end()
+        Spacer(Modifier.width(12.dp))
         Surface(
             onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
             modifier = Modifier.size(40.dp),
