@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 val ReflectH = 54.dp
 private val ReflectGap = 4.dp
 private const val REFLECT_ALPHA = 0.4f
+/** Where the mirror has faded out, as a share of its height; the rest runs off screen. */
+private const val REFLECT_FADE_END = 0.65f
 /** How far the mirror tilts away, like a glossy floor. */
 private const val REFLECT_TILT = 25f
 
@@ -56,7 +58,7 @@ fun Reflected(@Suppress("UNUSED_PARAMETER") width: Dp, modifier: Modifier = Modi
                     // Flip: the tile's bottom edge meets the top of the mirror.
                     withTransform({ scale(1f, -1f, pivot = Offset.Zero); translate(0f, -h) }) { drawLayer(tile) }
                     drawRect(
-                        Brush.verticalGradient(0f to Color.White.copy(alpha = REFLECT_ALPHA), 1f to Color.Transparent),
+                        Brush.verticalGradient(0f to Color.White.copy(alpha = REFLECT_ALPHA), REFLECT_FADE_END to Color.Transparent),
                         blendMode = BlendMode.DstIn,
                     )
                 }
