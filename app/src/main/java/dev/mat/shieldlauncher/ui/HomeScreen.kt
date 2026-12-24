@@ -58,7 +58,6 @@ fun HomeScreen(vm: HomeViewModel) {
         if (!sameApps || !vm.homeVisible || settling) apps = latestApps
     }
     val installed by vm.installed.collectAsStateWithLifecycle()
-    val lastApp by vm.lastApp.collectAsStateWithLifecycle()
     val openedAt by vm.openedAt.collectAsStateWithLifecycle()
     val usage by vm.usage.collectAsStateWithLifecycle()
     val weather by vm.weather.collectAsStateWithLifecycle()

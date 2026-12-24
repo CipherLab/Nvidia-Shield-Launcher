@@ -31,20 +31,6 @@ object AppRowModel {
             .sortedWith(compareByDescending<IndexedValue<InstalledApp>> { openedAt[it.value.packageName] ?: Long.MIN_VALUE }.thenBy { it.index })
             .map { it.value }
 
-    /** Moves [pkg] past its visible neighbour, skipping hidden and uninstalled picks. */
-    fun move(prefs: AppRowPrefs, pkg: String, delta: Int, installed: Set<String>): AppRowPrefs {
-        val visible = prefs.picks.filter { it in installed && it !in prefs.hidden }
-        val from = visible.indexOf(pkg)
-        if (from < 0) return prefs
-        val to = (from + delta).coerceIn(0, visible.lastIndex)
-        if (to == from) return prefs
-        val neighbour = visible[to]
-        val list = prefs.picks.filterNot { it == pkg }.toMutableList()
-        val at = list.indexOf(neighbour)
-        list.add(if (delta > 0) at + 1 else at, pkg)
-        return prefs.copy(picks = list)
-    }
-
     fun hide(prefs: AppRowPrefs, pkg: String): AppRowPrefs = prefs.copy(hidden = prefs.hidden + pkg)
 
     /** Adds to the end of the row (or brings a hidden pick back, at the end). */
