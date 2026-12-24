@@ -54,10 +54,13 @@ object WatchNext {
      * episode; [seen] (what we recorded from the player) covers apps that don't post any.
      * [removed] is when the owner removed each show; watching it again brings it back.
      */
-    fun card(posted: List<WatchNextEntry>, seen: List<WatchEntry>, removed: Map<String, Long>, now: Long): ContinueCard? {
+    fun card(
+        posted: List<WatchNextEntry>, seen: List<WatchEntry>, removed: Map<String, Long>, now: Long,
+        maxAgeMs: Long = WatchHistory.CARD_MAX_AGE_MS,
+    ): ContinueCard? {
         fun fresh(at: Long, pkg: String, title: String) =
             // Some apps (GeForce NOW) post suggestions dated in the future.
-            at in (now - WatchHistory.CARD_MAX_AGE_MS)..now && at > (removed[ContinueCard.key(pkg, title)] ?: Long.MIN_VALUE)
+            at in (now - maxAgeMs)..now && at > (removed[ContinueCard.key(pkg, title)] ?: Long.MIN_VALUE)
 
         val best = posted
             .filter { fresh(it.engagedAt, it.packageName, it.title) }
@@ -77,6 +80,10 @@ object WatchNext {
         }
         return best?.toCard()
     }
+
+    /** The last thing watched in one app, for when it's highlighted. Looks back further: you're asking about that app. */
+    fun cardFor(pkg: String, posted: List<WatchNextEntry>, seen: List<WatchEntry>, removed: Map<String, Long>, now: Long): ContinueCard? =
+        card(posted.filter { it.packageName == pkg }, seen.filter { it.packageName == pkg }, removed, now, WatchHistory.MAX_AGE_MS)
 
     private val EPISODE = Regex("""\bS(\d+)\s*:?\s*E(\d+)\b""", RegexOption.IGNORE_CASE)
 

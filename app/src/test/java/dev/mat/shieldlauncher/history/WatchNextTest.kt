@@ -70,4 +70,11 @@ class WatchNextTest {
         assertNull(c.link)
         assertEquals("S3:E47 White Room", c.detail)
     }
+
+    @Test fun highlightedAppGetsItsOwnShowEvenIfOlder() {
+        val p = listOf(posted("Spy", now - hour, pkg = "cr"), posted("Murders", now - 72 * hour, pkg = "dis"), posted("Ancient", now - 31 * 24 * hour, pkg = "old"))
+        assertEquals("Murders", WatchNext.cardFor("dis", p, emptyList(), emptyMap(), now)!!.title)
+        assertNull(WatchNext.cardFor("old", p, emptyList(), emptyMap(), now))
+        assertNull(WatchNext.cardFor("yt", p, emptyList(), emptyMap(), now))
+    }
 }

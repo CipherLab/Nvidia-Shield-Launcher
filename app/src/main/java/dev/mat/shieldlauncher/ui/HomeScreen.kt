@@ -84,9 +84,15 @@ fun HomeScreen(vm: HomeViewModel) {
     // Re-checked each time home comes up, so a show older than a day drops off.
     val watchNext by vm.watchNext.collectAsStateWithLifecycle()
     val continueRemoved by vm.continueRemoved.collectAsStateWithLifecycle()
-    val continueCard = remember(history, watchNext, continueRemoved, vm.homeVisible) {
+    // The highlighted app's own last show, if it has one; otherwise the last thing watched anywhere.
+    val appCard = remember(history, watchNext, continueRemoved, vm.homeVisible, backdropPkg) {
+        backdropPkg?.let { WatchNext.cardFor(it, watchNext, history, continueRemoved, System.currentTimeMillis()) }
+    }
+    val continueCard = appCard ?: remember(history, watchNext, continueRemoved, vm.homeVisible) {
         WatchNext.card(watchNext, history, continueRemoved, System.currentTimeMillis())
     }
+    // Playing music keeps its controls; paused music gives way to the highlighted app's show.
+    val showMusic = nowPlaying != null && (nowPlaying?.isPlaying == true || appCard == null)
     var editingCard by remember { mutableStateOf<ContinueCard?>(null) }
     var cardFocused by remember { mutableStateOf(false) }
     val cardArt = rememberCardArt(continueCard, vm.history.artDir)
@@ -111,12 +117,12 @@ fun HomeScreen(vm: HomeViewModel) {
         Box(Modifier.fillMaxSize()) {
         // While music plays, its album art is the background; on the Continue card, the episode's.
         val albumArt = nowPlaying?.takeIf { it.isPlaying }?.art
-        val music = albumArt ?: cardArt?.takeIf { cardFocused && nowPlaying == null }
+        val music = albumArt ?: cardArt?.takeIf { cardFocused && !showMusic }
         Backdrop(backdropPkg, vm.catalog, music = music, musicDetail = if (albumArt != null) 256 else 420)
         Column(Modifier.fillMaxSize()) {
             TopBar(weather, MINNEAPOLIS.name, Modifier.rise(topIn)) {
-                // Music that's playing; otherwise the last show watched, to pick back up.
-                if (nowPlaying != null) {
+                // Music controls, or a show to pick back up.
+                if (showMusic) {
                     NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause, onNext = vm.nowPlayingRepo::skipNext)
                 } else {
                     continueCard?.let { c ->

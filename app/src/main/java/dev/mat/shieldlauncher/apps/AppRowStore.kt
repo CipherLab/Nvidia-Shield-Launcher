@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import dev.mat.shieldlauncher.data.launcherPrefs
+import dev.mat.shieldlauncher.history.WatchHistory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -56,8 +57,8 @@ class AppRowStore(private val context: Context) {
 
     suspend fun setContinueRemoved(key: String, at: Long) {
         context.launcherPrefs.edit { p ->
-            // The card only looks back a day, so older removals no longer matter.
-            val recent = OpenedAt.decode(p[removedKey]).filterValues { at - it < 2 * 86_400_000L }
+            // Cards look back no further than this, so older removals no longer matter.
+            val recent = OpenedAt.decode(p[removedKey]).filterValues { at - it <= WatchHistory.MAX_AGE_MS }
             p[removedKey] = OpenedAt.encode(recent + (key to at))
         }
     }
