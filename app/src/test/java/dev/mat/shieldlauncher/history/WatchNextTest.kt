@@ -60,4 +60,14 @@ class WatchNextTest {
         assertEquals("S3 E4", WatchNext.detail(3, 4, null))
         assertNull(WatchNext.detail(null, null, null))
     }
+
+    @Test fun previousEpisodesLinkIsNotUsedForTheNextOne() {
+        val entry = posted("Murders", now - hour) // S3 E46
+        val same = seen("Murders", now - 10).copy(subtitle = "S3:E46 Hankies")
+        val next = seen("Murders", now - 10).copy(subtitle = "S3:E47 White Room")
+        assertEquals("link:Murders", card(listOf(entry), listOf(same))!!.link)
+        val c = card(listOf(entry), listOf(next))!!
+        assertNull(c.link)
+        assertEquals("S3:E47 White Room", c.detail)
+    }
 }

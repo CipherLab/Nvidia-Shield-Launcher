@@ -69,12 +69,25 @@ object WatchNext {
             // The app's entry for the same viewing, which it may have posted a little earlier.
             val match = posted.filter { fresh(it.engagedAt, it.packageName, it.title) && it.packageName == own.packageName }
                 .filter { it.title.equals(own.title, ignoreCase = true) || it.engagedAt >= own.lastWatched - SAME_VIEWING_MS }
+                .filterNot { differentEpisode(it, own.subtitle) }
                 .maxByOrNull { it.engagedAt }
             return match?.toCard() ?: ContinueCard(
                 own.packageName, own.title, own.subtitle, ContinueCard.Kind.OpenApp, null, own.lastWatched, null, null, own.artFile,
             )
         }
         return best?.toCard()
+    }
+
+    private val EPISODE = Regex("""\bS(\d+)\s*:?\s*E(\d+)\b""", RegexOption.IGNORE_CASE)
+
+    /**
+     * Disney+ posts an episode only some seconds after it's left, so its entry can still be the
+     * previous one. When the player named the episode ("S3:E3 …") and it isn't the entry's, the
+     * link would open the wrong one.
+     */
+    private fun differentEpisode(entry: WatchNextEntry, playing: String?): Boolean {
+        val (s, e) = EPISODE.find(playing.orEmpty())?.destructured ?: return false
+        return entry.season != null && entry.episode != null && (entry.season != s.toInt() || entry.episode != e.toInt())
     }
 
     private fun WatchNextEntry.toCard() = ContinueCard(
