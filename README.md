@@ -19,8 +19,7 @@ weather and what's playing, with no ads, no "recommended for you" rows and nothi
   [Open-Meteo](https://open-meteo.com/), which needs no API key.
 - **Now playing.** Whatever is playing (Spotify, YouTube…) shows up top with play/pause and
   next-track buttons, and its album art becomes the background while it plays.
-- **Continue watching.** When no music is on, the same spot offers the last thing you watched in the highlighted app
-  (or anywhere, if that app has nothing), or
+- **Continue watching.** When no music is on, the same spot offers the last thing you watched in the highlighted app, or
   the next episode, and opens that exact episode in apps that post to Android TV's Watch next list
   (Crunchyroll, Disney+, Prime Video…).
 - **Idle mode.** After two minutes without input it fades to a big clock over slowly drifting

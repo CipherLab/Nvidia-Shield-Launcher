@@ -50,17 +50,14 @@ object WatchNext {
     }
 
     /**
-     * The last thing watched in the past day. Apps' own entries win, as they link to the exact
+     * The last thing watched among these, up to a month back. Apps' own entries win, as they link to the exact
      * episode; [seen] (what we recorded from the player) covers apps that don't post any.
      * [removed] is when the owner removed each show; watching it again brings it back.
      */
-    fun card(
-        posted: List<WatchNextEntry>, seen: List<WatchEntry>, removed: Map<String, Long>, now: Long,
-        maxAgeMs: Long = WatchHistory.CARD_MAX_AGE_MS,
-    ): ContinueCard? {
+    private fun card(posted: List<WatchNextEntry>, seen: List<WatchEntry>, removed: Map<String, Long>, now: Long): ContinueCard? {
         fun fresh(at: Long, pkg: String, title: String) =
             // Some apps (GeForce NOW) post suggestions dated in the future.
-            at in (now - maxAgeMs)..now && at > (removed[ContinueCard.key(pkg, title)] ?: Long.MIN_VALUE)
+            at in (now - WatchHistory.MAX_AGE_MS)..now && at > (removed[ContinueCard.key(pkg, title)] ?: Long.MIN_VALUE)
 
         val best = posted
             .filter { fresh(it.engagedAt, it.packageName, it.title) }
@@ -81,9 +78,9 @@ object WatchNext {
         return best?.toCard()
     }
 
-    /** The last thing watched in one app, for when it's highlighted. Looks back further: you're asking about that app. */
+    /** The last thing watched in one app, for when it's highlighted; null if there's nothing. */
     fun cardFor(pkg: String, posted: List<WatchNextEntry>, seen: List<WatchEntry>, removed: Map<String, Long>, now: Long): ContinueCard? =
-        card(posted.filter { it.packageName == pkg }, seen.filter { it.packageName == pkg }, removed, now, WatchHistory.MAX_AGE_MS)
+        card(posted.filter { it.packageName == pkg }, seen.filter { it.packageName == pkg }, removed, now)
 
     private val EPISODE = Regex("""\bS(\d+)\s*:?\s*E(\d+)\b""", RegexOption.IGNORE_CASE)
 

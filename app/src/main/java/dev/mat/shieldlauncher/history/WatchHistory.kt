@@ -43,9 +43,6 @@ object WatchHistory {
     fun visible(history: List<WatchEntry>, now: Long): List<WatchEntry> =
         history.filter { now - it.lastWatched <= MAX_AGE_MS }.sortedByDescending { it.lastWatched }.take(SHOW)
 
-    /** How long the top-right "Continue" card offers the last show. */
-    const val CARD_MAX_AGE_MS = 86_400_000L
-
     fun remove(history: List<WatchEntry>, packageName: String, title: String): List<WatchEntry> =
         history.filterNot { it.packageName == packageName && it.title == title }
 

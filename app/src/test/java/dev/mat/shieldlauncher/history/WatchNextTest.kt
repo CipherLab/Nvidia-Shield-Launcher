@@ -13,7 +13,7 @@ class WatchNextTest {
 
     private fun seen(title: String, at: Long, pkg: String = "cr") = WatchEntry(pkg, title, null, 1, 100, at, null)
 
-    private fun card(p: List<WatchNextEntry>, s: List<WatchEntry> = emptyList(), r: Map<String, Long> = emptyMap()) = WatchNext.card(p, s, r, now)
+    private fun card(p: List<WatchNextEntry>, s: List<WatchEntry> = emptyList(), r: Map<String, Long> = emptyMap()) = WatchNext.cardFor("cr", p, s, r, now)
 
     @Test fun picksTheNewestPostedEntryWithItsLink() {
         val c = card(listOf(posted("Old", now - 5 * hour), posted("Spy", now - hour)))!!
@@ -23,7 +23,7 @@ class WatchNextTest {
     }
 
     @Test fun skipsFinishedFutureAndOldEntries() {
-        assertNull(card(listOf(posted("Done", now - hour, pos = 99), posted("Game", now + hour), posted("Old", now - 25 * hour))))
+        assertNull(card(listOf(posted("Done", now - hour, pos = 99), posted("Game", now + hour), posted("Old", now - 31 * 24 * hour))))
     }
 
     @Test fun offersTheNextEpisode() {
@@ -43,7 +43,7 @@ class WatchNextTest {
     }
 
     @Test fun appThatPostsNothingOnlyOffersToOpenIt() {
-        val c = card(listOf(posted("Spy", now - 5 * hour)), listOf(seen("Film", now - hour, pkg = "other")))!!
+        val c = card(listOf(posted("Spy", now - 5 * hour)), listOf(seen("Film", now - hour)))!!
         assertEquals("Film", c.title)
         assertEquals(ContinueCard.Kind.OpenApp, c.kind)
         assertNull(c.link)

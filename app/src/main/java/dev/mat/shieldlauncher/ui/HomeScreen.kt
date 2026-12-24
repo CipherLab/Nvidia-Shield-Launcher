@@ -81,18 +81,14 @@ fun HomeScreen(vm: HomeViewModel) {
     }
     var focusedWatch by remember { mutableStateOf<WatchEntry?>(null) }
     var editingWatch by remember { mutableStateOf<WatchEntry?>(null) }
-    // Re-checked each time home comes up, so a show older than a day drops off.
     val watchNext by vm.watchNext.collectAsStateWithLifecycle()
     val continueRemoved by vm.continueRemoved.collectAsStateWithLifecycle()
-    // The highlighted app's own last show, if it has one; otherwise the last thing watched anywhere.
-    val appCard = remember(history, watchNext, continueRemoved, vm.homeVisible, backdropPkg) {
+    // The highlighted app's own last show, if it has one.
+    val continueCard = remember(history, watchNext, continueRemoved, vm.homeVisible, backdropPkg) {
         backdropPkg?.let { WatchNext.cardFor(it, watchNext, history, continueRemoved, System.currentTimeMillis()) }
     }
-    val continueCard = appCard ?: remember(history, watchNext, continueRemoved, vm.homeVisible) {
-        WatchNext.card(watchNext, history, continueRemoved, System.currentTimeMillis())
-    }
     // Playing music keeps its controls; paused music gives way to the highlighted app's show.
-    val showMusic = nowPlaying != null && (nowPlaying?.isPlaying == true || appCard == null)
+    val showMusic = nowPlaying != null && (nowPlaying?.isPlaying == true || continueCard == null)
     var editingCard by remember { mutableStateOf<ContinueCard?>(null) }
     var cardFocused by remember { mutableStateOf(false) }
     val cardArt = rememberCardArt(continueCard, vm.history.artDir)
