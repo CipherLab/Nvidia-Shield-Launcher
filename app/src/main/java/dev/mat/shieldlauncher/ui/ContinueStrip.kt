@@ -23,7 +23,15 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import dev.mat.shieldlauncher.R
+import android.graphics.Bitmap
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.toBitmap
 import dev.mat.shieldlauncher.history.ContinueCard
 import dev.mat.shieldlauncher.plex.PlexParser
 import kotlin.math.roundToInt
@@ -39,12 +47,13 @@ import java.io.File
 @Composable
 fun ContinueStrip(
     card: ContinueCard, appLabel: String?, artDir: File, onOpen: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier,
+    onFocus: (Boolean) -> Unit = {},
 ) {
-    val art: Any? = card.artUrl ?: card.artFile?.let { File(artDir, it) }
+    val art = card.art(artDir)
     Surface(
         onClick = onOpen,
         onLongClick = onLongClick,
-        modifier = modifier,
+        modifier = modifier.onFocusChanged { onFocus(it.isFocused) },
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(24.dp)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = PillColor, focusedContainerColor = PillFocusedColor,
@@ -79,4 +88,20 @@ fun ContinueStrip(
             }
         }
     }
+}
+
+/** The episode's picture: the app's own, or one we saved from its player. */
+private fun ContinueCard.art(artDir: File): Any? = artUrl ?: artFile?.let { File(artDir, it) }
+
+/** The episode's picture as a bitmap for the background, loaded ahead so it's ready on focus. */
+@Composable
+fun rememberCardArt(card: ContinueCard?, artDir: File): Bitmap? {
+    val context = LocalContext.current
+    val data = card?.art(artDir)
+    return produceState<Bitmap?>(null, data) {
+        value = null
+        if (data == null) return@produceState
+        val request = ImageRequest.Builder(context).data(data).allowHardware(false).build()
+        value = runCatching { SingletonImageLoader.get(context).execute(request).image?.toBitmap() }.getOrNull()
+    }.value
 }

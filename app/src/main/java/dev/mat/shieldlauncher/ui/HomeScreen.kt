@@ -88,6 +88,8 @@ fun HomeScreen(vm: HomeViewModel) {
         WatchNext.card(watchNext, history, continueRemoved, System.currentTimeMillis())
     }
     var editingCard by remember { mutableStateOf<ContinueCard?>(null) }
+    var cardFocused by remember { mutableStateOf(false) }
+    val cardArt = rememberCardArt(continueCard, vm.history.artDir)
 
     // Each part fades in and rises a little when home comes to the front, staggered: clock,
     // then rows, then now-playing. Hidden instantly on leaving, so returning never blinks.
@@ -107,8 +109,8 @@ fun HomeScreen(vm: HomeViewModel) {
         // Steam Deck layout: blurred artwork across the top under the clock, then at the bottom the
         // focused app's name and the row on the bottom edge.
         Box(Modifier.fillMaxSize()) {
-        // While music plays, its album art is the background.
-        val music = nowPlaying?.takeIf { it.isPlaying }?.art
+        // While music plays, its album art is the background; on the Continue card, the episode's.
+        val music = nowPlaying?.takeIf { it.isPlaying }?.art ?: cardArt?.takeIf { cardFocused && nowPlaying == null }
         Backdrop(backdropPkg, vm.catalog, music = music)
         Column(Modifier.fillMaxSize()) {
             TopBar(weather, MINNEAPOLIS.name, Modifier.rise(topIn)) {
@@ -119,7 +121,7 @@ fun HomeScreen(vm: HomeViewModel) {
                     continueCard?.let { c ->
                         ContinueStrip(
                             c, installed.firstOrNull { it.packageName == c.packageName }?.label, vm.history.artDir,
-                            onOpen = { vm.openCard(c) }, onLongClick = { editingCard = c },
+                            onOpen = { vm.openCard(c) }, onLongClick = { editingCard = c }, onFocus = { cardFocused = it },
                         )
                     }
                 }

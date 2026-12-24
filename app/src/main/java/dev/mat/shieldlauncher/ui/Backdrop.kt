@@ -43,7 +43,7 @@ const val HeroFraction = 0.74f
 
 /**
  * The artwork behind home, in order of preference:
- * - [music]: the album art of what's playing, lightly blurred;
+ * - [music]: the album art of what's playing, or the selected episode's picture, lightly blurred;
  * - the owner's own art for the focused app (`assets/art`), lightly blurred;
  * - the focused app's banner, blurred.
  * It fills the top [fraction] of the screen and fades into the background below.
