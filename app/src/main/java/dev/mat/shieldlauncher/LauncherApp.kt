@@ -11,8 +11,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-/** Continue watching (row and recording) is parked for now (owner, 2026-12-20). */
+/** The Continue watching row is parked (owner, 2026-12-20); it feeds the top-right card instead. */
 const val CONTINUE_WATCHING_ENABLED = false
+
+/** Record what's watched (not music), for the top-right "Continue" card (owner, 2026-12-24). */
+const val RECORD_WATCHING = true
 
 /** Music apps never go in Continue watching. */
 private val MUSIC_APPS = setOf("com.spotify.tv.android", "com.google.android.youtube.tvmusic", "com.amazon.music.tv")
@@ -34,7 +37,7 @@ class LauncherApp : Application() {
 
     val nowPlaying by lazy {
         NowPlayingRepository(this) { snap ->
-            if (!CONTINUE_WATCHING_ENABLED || isMusicApp(snap.packageName)) return@NowPlayingRepository
+            if (!RECORD_WATCHING || isMusicApp(snap.packageName)) return@NowPlayingRepository
             snap.sessionActivity?.let { resumeLinks["${snap.packageName}/${snap.title}"] = it }
             history.record(
                 WatchEntry(snap.packageName, snap.title, snap.subtitle, snap.positionMs, snap.durationMs, System.currentTimeMillis(), null),

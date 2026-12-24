@@ -77,6 +77,10 @@ fun HomeScreen(vm: HomeViewModel) {
     }
     var focusedWatch by remember { mutableStateOf<WatchEntry?>(null) }
     var editingWatch by remember { mutableStateOf<WatchEntry?>(null) }
+    // Re-checked each time home comes up, so a show older than a day drops off.
+    val continueCard = remember(history, nowPlaying, vm.homeVisible) {
+        WatchHistory.continueCard(history, System.currentTimeMillis(), nowPlaying?.let { it.packageName to it.title })
+    }
 
     // Each part fades in and rises a little when home comes to the front, staggered: clock,
     // then rows, then now-playing. Hidden instantly on leaving, so returning never blinks.
@@ -101,7 +105,14 @@ fun HomeScreen(vm: HomeViewModel) {
         Backdrop(backdropPkg, vm.catalog, music = music)
         Column(Modifier.fillMaxSize()) {
             TopBar(weather, MINNEAPOLIS.name, Modifier.rise(topIn)) {
-                NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause, onNext = vm.nowPlayingRepo::skipNext)
+                // What's playing; when nothing is, the last show watched, to pick back up.
+                if (nowPlaying != null) {
+                    NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause, onNext = vm.nowPlayingRepo::skipNext)
+                } else {
+                    continueCard?.let { e ->
+                        ContinueStrip(e, vm.history.artDir, onOpen = { vm.openHistory(e) }, onLongClick = { editingWatch = e })
+                    }
+                }
             }
             Spacer(Modifier.weight(1f))
             // Pushed down so the tiles run off the bottom edge a little.

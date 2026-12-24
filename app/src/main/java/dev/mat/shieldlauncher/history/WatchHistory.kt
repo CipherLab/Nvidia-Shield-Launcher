@@ -43,6 +43,20 @@ object WatchHistory {
     fun visible(history: List<WatchEntry>, now: Long): List<WatchEntry> =
         history.filter { now - it.lastWatched <= MAX_AGE_MS }.sortedByDescending { it.lastWatched }.take(SHOW)
 
+    /** How long the top-right "Continue" card offers the last show. */
+    const val CARD_MAX_AGE_MS = 86_400_000L
+
+    /**
+     * The show for the top-right "Continue" card: the newest unfinished one from the last day,
+     * unless it's the one [playing] right now (app to title), which already shows live.
+     */
+    fun continueCard(history: List<WatchEntry>, now: Long, playing: Pair<String, String>?): WatchEntry? {
+        val top = history.maxByOrNull { it.lastWatched } ?: return null
+        if (now - top.lastWatched > CARD_MAX_AGE_MS) return null
+        if (playing != null && playing.first == top.packageName && playing.second == top.title) return null
+        return top
+    }
+
     fun remove(history: List<WatchEntry>, packageName: String, title: String): List<WatchEntry> =
         history.filterNot { it.packageName == packageName && it.title == title }
 
