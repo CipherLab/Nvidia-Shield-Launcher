@@ -41,12 +41,17 @@ val CapsuleW = 100.dp
 /** Extra space after the wide tile, on top of the row's normal spacing. */
 val WideGap = 14.dp
 
-/** Scrolls the focused tile to the row's left edge (where the title sits), like the Deck. */
+/**
+ * Scrolls only when the focused tile would be off screen, and only far enough to show it whole
+ * (keeping the side margins). Always pinning it to the left edge pushed the wide first tile
+ * mostly off screen one step in.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun rememberPinStart(edgePx: Float) = remember(edgePx) {
+private fun rememberKeepInView(edgePx: Float) = remember(edgePx) {
     object : BringIntoViewSpec {
-        override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = offset - edgePx
+        override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) =
+            RowScroll.distance(offset, size, containerSize, edgePx)
     }
 }
 
@@ -75,7 +80,7 @@ fun AppsRow(
         runCatching { firstFocus?.requestFocus() }
     }
     val edgePx = with(LocalDensity.current) { EdgePad.toPx() }
-    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberPinStart(edgePx)) {
+    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepInView(edgePx)) {
         LazyRow(
             // Coming back down from the top bar lands on the tile you left, not whichever is
             // geometrically closest to the button above.
