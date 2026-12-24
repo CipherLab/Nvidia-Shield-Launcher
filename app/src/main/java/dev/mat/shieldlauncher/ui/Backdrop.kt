@@ -54,13 +54,15 @@ fun Backdrop(
     catalog: AppCatalog,
     modifier: Modifier = Modifier,
     music: Bitmap? = null,
+    /** Width [music] is shrunk to before blurring: larger keeps more detail. */
+    musicDetail: Int = 256,
     fraction: Float = HeroFraction,
 ) {
     val cache = remember { mutableMapOf<String, ImageBitmap>() }
     val image by produceState<ImageBitmap?>(null, focusedPkg, music) {
         value = withContext(Dispatchers.Default) {
             // Album art is lightly blurred, cropped to the screen's shape first so it isn't stretched.
-            if (music != null) return@withContext Blur.backdrop(cropTo16x9(music), 256, 144, 2).asImageBitmap()
+            if (music != null) return@withContext Blur.backdrop(cropTo16x9(music), musicDetail, musicDetail * 9 / 16, 2).asImageBitmap()
             val pkg = focusedPkg ?: return@withContext null
             cache[pkg] ?: (
                 // Own art: a light blur, keeping its shape. Banners: the heavier blur.

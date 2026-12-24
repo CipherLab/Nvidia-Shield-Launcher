@@ -110,8 +110,9 @@ fun HomeScreen(vm: HomeViewModel) {
         // focused app's name and the row on the bottom edge.
         Box(Modifier.fillMaxSize()) {
         // While music plays, its album art is the background; on the Continue card, the episode's.
-        val music = nowPlaying?.takeIf { it.isPlaying }?.art ?: cardArt?.takeIf { cardFocused && nowPlaying == null }
-        Backdrop(backdropPkg, vm.catalog, music = music)
+        val albumArt = nowPlaying?.takeIf { it.isPlaying }?.art
+        val music = albumArt ?: cardArt?.takeIf { cardFocused && nowPlaying == null }
+        Backdrop(backdropPkg, vm.catalog, music = music, musicDetail = if (albumArt != null) 256 else 420)
         Column(Modifier.fillMaxSize()) {
             TopBar(weather, MINNEAPOLIS.name, Modifier.rise(topIn)) {
                 // Music that's playing; otherwise the last show watched, to pick back up.
