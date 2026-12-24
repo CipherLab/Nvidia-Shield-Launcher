@@ -78,20 +78,12 @@ class WatchHistoryTest {
     fun `continue card is the newest show from the last day`() {
         val now = 10 * day
         val h = listOf(e("Spy", now - 3_600_000), e("Older", now - 2 * 3_600_000))
-        assertEquals("Spy", WatchHistory.continueCard(h, now, playing = null)?.title)
+        assertEquals("Spy", WatchHistory.continueCard(h, now)?.title)
     }
 
     @Test
     fun `no continue card after a day`() {
         val now = 10 * day
-        assertEquals(null, WatchHistory.continueCard(listOf(e("Spy", now - day - 1)), now, playing = null))
-    }
-
-    @Test
-    fun `no continue card for what is playing right now`() {
-        val now = 10 * day
-        val h = listOf(e("Spy", now - 60_000), e("Older", now - 3_600_000))
-        // The live session already shows; the card would repeat it, so it steps aside entirely.
-        assertEquals(null, WatchHistory.continueCard(h, now, playing = "cr" to "Spy"))
+        assertEquals(null, WatchHistory.continueCard(listOf(e("Spy", now - day - 1)), now))
     }
 }

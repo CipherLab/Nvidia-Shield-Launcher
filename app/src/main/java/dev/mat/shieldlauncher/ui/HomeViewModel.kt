@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
@@ -130,7 +131,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         refreshPlex()
     }
 
+    /** Music only: a show that was just left goes to the Continue card, without play/next buttons. */
     val nowPlaying: StateFlow<NowPlaying?> = nowPlayingRepo.state
+        .map { np -> np?.takeIf { launcher.isMusicApp(it.packageName) } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
         viewModelScope.launch {

@@ -17,8 +17,8 @@ const val CONTINUE_WATCHING_ENABLED = false
 /** Record what's watched (not music), for the top-right "Continue" card (owner, 2026-12-24). */
 const val RECORD_WATCHING = true
 
-/** Music apps never go in Continue watching. */
-private val MUSIC_APPS = setOf("com.spotify.tv.android", "com.google.android.youtube.tvmusic", "com.amazon.music.tv")
+/** Music apps get the now-playing controls; everything else gets the Continue card. */
+private val MUSIC_APPS = setOf("com.spotify.tv.android", "com.google.android.youtube.tvmusic", "com.amazon.music.tv", "com.pandora.android.atv")
 
 /**
  * Process-wide pieces that must outlive the home screen: the media-session reader and
@@ -56,7 +56,7 @@ class LauncherApp : Application() {
         if (link != null) send(link) else openApp(e.packageName)
     }
 
-    private fun isMusicApp(pkg: String): Boolean = pkg in MUSIC_APPS || runCatching {
+    fun isMusicApp(pkg: String): Boolean = pkg in MUSIC_APPS || runCatching {
         packageManager.getApplicationInfo(pkg, 0).category == ApplicationInfo.CATEGORY_AUDIO
     }.getOrDefault(false)
 }

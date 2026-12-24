@@ -47,13 +47,11 @@ object WatchHistory {
     const val CARD_MAX_AGE_MS = 86_400_000L
 
     /**
-     * The show for the top-right "Continue" card: the newest unfinished one from the last day,
-     * unless it's the one [playing] right now (app to title), which already shows live.
+     * The show for the top-right "Continue" card: the newest unfinished one from the last day.
      */
-    fun continueCard(history: List<WatchEntry>, now: Long, playing: Pair<String, String>?): WatchEntry? {
+    fun continueCard(history: List<WatchEntry>, now: Long): WatchEntry? {
         val top = history.maxByOrNull { it.lastWatched } ?: return null
         if (now - top.lastWatched > CARD_MAX_AGE_MS) return null
-        if (playing != null && playing.first == top.packageName && playing.second == top.title) return null
         return top
     }
 
