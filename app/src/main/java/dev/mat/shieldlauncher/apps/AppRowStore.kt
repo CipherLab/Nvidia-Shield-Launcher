@@ -48,6 +48,20 @@ class AppRowStore(private val context: Context) {
 
     suspend fun setManualOrder(order: ManualOrder) { context.launcherPrefs.edit { it[manualKey] = order.encode() } }
 
+    private val removedKey = stringPreferencesKey("continue_removed")
+
+    /** Shows removed from the Continue card, and when. */
+    val continueRemoved: Flow<Map<String, Long>> = context.launcherPrefs.data.catch { emit(emptyPreferences()) }
+        .map { OpenedAt.decode(it[removedKey]) }
+
+    suspend fun setContinueRemoved(key: String, at: Long) {
+        context.launcherPrefs.edit { p ->
+            // The card only looks back a day, so older removals no longer matter.
+            val recent = OpenedAt.decode(p[removedKey]).filterValues { at - it < 2 * 86_400_000L }
+            p[removedKey] = OpenedAt.encode(recent + (key to at))
+        }
+    }
+
     suspend fun save(prefs: AppRowPrefs) {
         context.launcherPrefs.edit {
             it[picksKey] = prefs.picks.joinToString("\n")

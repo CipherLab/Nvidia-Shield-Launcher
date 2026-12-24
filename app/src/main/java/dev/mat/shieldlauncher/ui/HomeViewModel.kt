@@ -23,7 +23,10 @@ import dev.mat.shieldlauncher.apps.UsageSnapshot
 import dev.mat.shieldlauncher.apps.UsageRepository
 import dev.mat.shieldlauncher.apps.Usage
 import dev.mat.shieldlauncher.LauncherApp
+import dev.mat.shieldlauncher.history.ContinueCard
 import dev.mat.shieldlauncher.history.WatchEntry
+import dev.mat.shieldlauncher.history.WatchNextEntry
+import dev.mat.shieldlauncher.history.WatchNextRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -95,6 +98,24 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val launcher = app as LauncherApp
     val history = launcher.history
     val nowPlayingRepo = launcher.nowPlaying.also { it.start() }
+
+    /** What apps posted to Android TV's Watch next list, with links to the exact episode. */
+    val watchNext: StateFlow<List<WatchNextEntry>> =
+        WatchNextRepository(app).entries.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val continueRemoved: StateFlow<Map<String, Long>> =
+        rowStore.continueRemoved.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    fun openCard(card: ContinueCard) {
+        if (card.link != null && catalog.openLink(card.packageName, card.link)) return
+        val seen = history.items.value.firstOrNull { it.packageName == card.packageName && it.title == card.title }
+        if (seen != null) openHistory(seen) else catalog.launch(card.packageName)
+    }
+
+    fun removeCard(card: ContinueCard) {
+        viewModelScope.launch { rowStore.setContinueRemoved(card.key, System.currentTimeMillis()) }
+        // Our own record too; it may carry a slightly different title.
+        history.items.value.filter { it.packageName == card.packageName }.forEach { history.remove(it) }
+    }
 
     fun openHistory(e: WatchEntry) { launcher.resume(e) { catalog.launch(it) } }
     fun removeHistory(e: WatchEntry) { history.remove(e) }

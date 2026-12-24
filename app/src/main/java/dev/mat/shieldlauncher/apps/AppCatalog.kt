@@ -101,6 +101,20 @@ class AppCatalog(private val context: Context) {
         return ok
     }
 
+    /** Opens a link an app published (Watch next), only ever in that app. False if it can't. */
+    fun openLink(pkg: String, link: String): Boolean {
+        val ok = runCatching {
+            val i = Intent.parseUri(link, if (link.startsWith("intent:")) Intent.URI_INTENT_SCHEME else 0)
+            i.component = null
+            i.selector = null
+            i.setPackage(pkg)
+            i.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            context.startActivity(i)
+        }.isSuccess
+        if (ok) onLaunched(pkg)
+        return ok
+    }
+
     /** Emits the installed list now and whenever a package is added, removed or changed. */
     fun changes(): Flow<List<InstalledApp>> = callbackFlow {
         trySend(installed())
