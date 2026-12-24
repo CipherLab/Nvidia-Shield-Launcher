@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.animation.AnimatedVisibility
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.ui.Modifier
@@ -55,7 +56,7 @@ fun HomeScreen(vm: HomeViewModel) {
     LaunchedEffect(latestApps, vm.homeVisible) {
         val sameApps = apps.map { it.packageName }.toSet() == latestApps.map { it.packageName }.toSet()
         val settling = System.currentTimeMillis() - vm.resumedAt < REORDER_WINDOW_MS
-        if (!sameApps || !vm.homeVisible || settling) apps = latestApps
+        if (!sameApps || !vm.homeVisible || settling || vm.rowEdit != RowEdit.Off) apps = latestApps
     }
     val installed by vm.installed.collectAsStateWithLifecycle()
     val openedAt by vm.openedAt.collectAsStateWithLifecycle()
@@ -63,11 +64,12 @@ fun HomeScreen(vm: HomeViewModel) {
     val weather by vm.weather.collectAsStateWithLifecycle()
     val nowPlaying by vm.nowPlaying.collectAsStateWithLifecycle()
     val plex by vm.plex.collectAsStateWithLifecycle()
-    var editing by remember { mutableStateOf<InstalledApp?>(null) }
     var adding by remember { mutableStateOf<InstalledApp?>(null) }
     var focused by remember { mutableStateOf<ContinueItem?>(null) }
     var connecting by remember { mutableStateOf(false) }
-    val firstApp = remember { FocusRequester() }
+    val tileRequesters = remember { mutableMapOf<String, FocusRequester>() }
+    val tileFocus = { pkg: String -> tileRequesters.getOrPut(pkg) { FocusRequester() } }
+    val editButtons = remember { FocusRequester() }
     val firstWatch = remember { FocusRequester() }
     // The app whose banner is blurred behind everything; stays put when focus leaves the rows.
     var backdropPkg by remember { mutableStateOf<String?>(null) }
@@ -131,16 +133,48 @@ fun HomeScreen(vm: HomeViewModel) {
                     HistoryDetail(focusedWatch, installed.firstOrNull { it.packageName == focusedWatch?.packageName }?.label)
                     Spacer(Modifier.height(10.dp))
                 }
-                AppTitle(
-                    apps.firstOrNull { it.packageName == backdropPkg }?.label, openedAt[backdropPkg],
-                    usage.recentForegroundMs[backdropPkg],
-                    Modifier.rise(rowsIn),
-                )
+                val picked = apps.firstOrNull { it.packageName == backdropPkg }
+                // Back onto the picked tile before editing ends, so the cursor stays on it.
+                val endEdit = {
+                    picked?.let { runCatching { tileFocus(it.packageName).requestFocus() } }
+                    vm.rowEdit = RowEdit.Off
+                }
+                if (vm.rowEdit != RowEdit.Off && picked != null) {
+                    RowEditBar(
+                        picked.label, vm.rowEdit, editButtons, tileFocus(picked.packageName),
+                        onMove = { vm.rowEdit = RowEdit.Move },
+                        onRemove = {
+                            // The cursor goes to the neighbour, which takes the removed tile's place.
+                            val i = apps.indexOf(picked)
+                            val next = apps.getOrNull(i + 1) ?: apps.getOrNull(i - 1)
+                            if (next == null) vm.rowEdit = RowEdit.Off
+                            else {
+                                backdropPkg = next.packageName
+                                runCatching { tileFocus(next.packageName).requestFocus() }
+                            }
+                            vm.hideApp(picked.packageName)
+                        },
+                        onDone = endEdit,
+                        modifier = Modifier.rise(rowsIn),
+                    )
+                } else {
+                    AppTitle(picked?.label, openedAt[backdropPkg], usage.recentForegroundMs[backdropPkg], Modifier.rise(rowsIn))
+                }
+                // The buttons go away when moving starts or editing ends: put the cursor back on the tile.
+                LaunchedEffect(vm.rowEdit) {
+                    val pkg = backdropPkg
+                    if (pkg != null && vm.homeVisible) runCatching { tileFocus(pkg).requestFocus() }
+                }
+                BackHandler(vm.rowEdit != RowEdit.Off) {
+                    if (vm.rowEdit == RowEdit.Move) vm.rowEdit = RowEdit.Select else endEdit()
+                }
                 AppsRow(
-                    modifier = Modifier.rise(rowsIn), apps = apps, catalog = vm.catalog, onEdit = { editing = it },
-                    onAllApps = { vm.showAll = true }, firstFocus = firstApp, onFocus = { backdropPkg = it.packageName },
+                    modifier = Modifier.rise(rowsIn), apps = apps, catalog = vm.catalog,
+                    onAllApps = { vm.showAll = true }, tileFocus = tileFocus, onFocus = { backdropPkg = it.packageName },
                     // The cursor starts on the far-left app: the most recently used.
                     focusPkg = apps.firstOrNull()?.packageName, refocus = vm.homeVisible && visibleHistory.isEmpty(),
+                    edit = vm.rowEdit, picked = backdropPkg, editButtons = editButtons,
+                    onEdit = { vm.rowEdit = it }, onMove = vm::moveApp,
                 )
             }
         }
@@ -169,14 +203,6 @@ fun HomeScreen(vm: HomeViewModel) {
         )
     }
 
-    editing?.let { app ->
-        ActionDialog(
-            app.label,
-            // The row orders itself by last opened, so hiding is the only edit.
-            editOptions(onHide = { vm.hideApp(app.packageName) }),
-            onDismiss = { editing = null },
-        )
-    }
     adding?.let { app ->
         ActionDialog(
             app.label,

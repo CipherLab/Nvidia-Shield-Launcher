@@ -24,6 +24,8 @@ import dev.mat.shieldlauncher.R
 import dev.mat.shieldlauncher.apps.AppCatalog
 import dev.mat.shieldlauncher.apps.InstalledApp
 import dev.mat.shieldlauncher.ui.theme.Background
+import dev.mat.shieldlauncher.ui.theme.TextPrimary
+import dev.mat.shieldlauncher.ui.theme.TextSecondary
 
 @Composable
 fun AllAppsScreen(
@@ -38,7 +40,7 @@ fun AllAppsScreen(
     Column(Modifier.fillMaxSize().background(Background).padding(top = 28.dp)) {
         Text(
             stringResource(R.string.all_apps),
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineMedium, color = TextPrimary,
             modifier = Modifier.padding(start = EdgePad, bottom = 8.dp),
         )
         LazyVerticalGrid(
@@ -55,7 +57,7 @@ fun AllAppsScreen(
                         onLongClick = { onAddToRow(app) },
                         modifier = if (i == 0) Modifier.focusRequester(first) else Modifier,
                     )
-                    Text(app.label, style = MaterialTheme.typography.bodySmall, maxLines = 1, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
+                    Text(app.label, style = MaterialTheme.typography.bodySmall, color = TextSecondary, maxLines = 1, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
                 }
             }
         }

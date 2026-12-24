@@ -64,4 +64,27 @@ class AppRowModelTest {
             AppRowModel.shownRow(AppRowModel.hide(prefs, "h"), installed, at).map { it.packageName },
         )
     }
+
+    @Test fun movedStopsAtTheEnds() {
+        val row = listOf("a", "b", "c")
+        assertEquals(listOf("b", "a", "c"), AppRowModel.moved(row, "a", 1))
+        assertEquals(row, AppRowModel.moved(row, "a", -1))
+        assertEquals(row, AppRowModel.moved(row, "c", 1))
+        assertEquals(row, AppRowModel.moved(row, "x", 1))
+    }
+
+    @Test fun aMovedOrderHoldsUntilAnAppIsOpenedWhichGoesToTheFront() {
+        val row = listOf("a", "b", "c", "d").map { InstalledApp(it, it) }
+        val manual = ManualOrder(at = 100, order = listOf("c", "a", "b"))
+        val before = mapOf("a" to 30L, "b" to 20L, "c" to 10L)
+        assertEquals(listOf("c", "a", "b", "d"), AppRowModel.arrange(row, before, manual).map { it.packageName })
+        assertEquals(listOf("b", "c", "a", "d"), AppRowModel.arrange(row, before + ("b" to 200L), manual).map { it.packageName })
+    }
+
+    @Test fun manualOrderSurvivesSaving() {
+        val m = ManualOrder(5, listOf("com.a", "com.b"))
+        assertEquals(m, ManualOrder.decode(m.encode()))
+        assertEquals(null, ManualOrder.decode(null))
+        assertEquals(null, ManualOrder.decode("junk"))
+    }
 }

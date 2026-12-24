@@ -24,7 +24,8 @@ weather and what's playing, with no ads, no "recommended for you" rows and nothi
   only wakes the screen.
 - **Your art.** Drop in backgrounds, capsules and wide tiles per app, or fetch a ready-made set
   from [SteamGridDB](https://www.steamgriddb.com/) (see [Art](#art)).
-- **Stays out of the way.** Long-press a tile to hide it. **All apps** has everything else, and
+- **Stays out of the way.** Hold OK on a tile to edit the row: left and right pick an app,
+  up reaches **Move** and **Remove**. A moved app stays put until you next open one. **All apps** has everything else, and
   opening an app from there adds it to the row. The row shows the seven most recent.
   The ⚙ button opens Android settings, and Back on home does nothing.
 

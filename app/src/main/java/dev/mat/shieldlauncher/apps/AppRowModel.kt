@@ -5,6 +5,18 @@ data class InstalledApp(val packageName: String, val label: String)
 /** The owner's row: an ordered list of picked packages, plus ones they hid. */
 data class AppRowPrefs(val picks: List<String>, val hidden: Set<String>)
 
+/** An order the owner set by moving tiles, and when. */
+data class ManualOrder(val at: Long, val order: List<String>) {
+    fun encode(): String = (listOf(at.toString()) + order).joinToString("\n")
+
+    companion object {
+        fun decode(s: String?): ManualOrder? {
+            val lines = s.orEmpty().split('\n').filter(String::isNotBlank)
+            return lines.firstOrNull()?.toLongOrNull()?.let { ManualOrder(it, lines.drop(1)) }
+        }
+    }
+}
+
 object AppRowModel {
     val DEFAULTS: List<String> = listOf(
         "com.plexapp.android",
@@ -32,8 +44,29 @@ object AppRowModel {
      * The row as shown: the [ROW_MAX] most recent of the visible picks. Older ones stay picked,
      * so they come back when a newer one is hidden or uninstalled.
      */
-    fun shownRow(prefs: AppRowPrefs?, installed: List<InstalledApp>, recentAt: Map<String, Long>): List<InstalledApp> =
-        byRecent(visibleRow(prefs, installed), recentAt).take(ROW_MAX)
+    fun shownRow(
+        prefs: AppRowPrefs?, installed: List<InstalledApp>, recentAt: Map<String, Long>, manual: ManualOrder? = null,
+    ): List<InstalledApp> = arrange(visibleRow(prefs, installed), recentAt, manual).take(ROW_MAX)
+
+    /**
+     * Most recent first, except that apps not opened since the owner last moved a tile keep the
+     * order they were left in. Opening an app still brings it to the front.
+     */
+    fun arrange(row: List<InstalledApp>, recentAt: Map<String, Long>, manual: ManualOrder?): List<InstalledApp> {
+        val recent = byRecent(row, recentAt)
+        if (manual == null) return recent
+        val (since, before) = recent.partition { (recentAt[it.packageName] ?: Long.MIN_VALUE) > manual.at }
+        val placed = manual.order.mapNotNull { pkg -> before.firstOrNull { it.packageName == pkg } }
+        return since + placed + (before - placed.toSet())
+    }
+
+    /** [order] with [pkg] moved [delta] places, stopping at the ends. */
+    fun moved(order: List<String>, pkg: String, delta: Int): List<String> {
+        val from = order.indexOf(pkg)
+        if (from < 0) return order
+        val to = (from + delta).coerceIn(0, order.lastIndex)
+        return order.toMutableList().apply { add(to, removeAt(from)) }
+    }
 
     /** Most recently opened first; apps never opened keep their row order after them. */
     fun byRecent(row: List<InstalledApp>, openedAt: Map<String, Long>): List<InstalledApp> =
