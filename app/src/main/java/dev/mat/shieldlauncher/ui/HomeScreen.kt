@@ -42,8 +42,8 @@ import dev.mat.shieldlauncher.weather.MINNEAPOLIS
 /** How long after home appears the row may still take a new order. */
 private const val REORDER_WINDOW_MS = 2_000L
 
-/** How far the row's tiles run off the bottom of the screen. */
-private val BottomBleed = 4.dp
+/** How far the row (its reflections) runs off the bottom of the screen. */
+private val BottomBleed = 10.dp
 
 @Composable
 fun HomeScreen(vm: HomeViewModel) {
@@ -129,7 +129,8 @@ fun HomeScreen(vm: HomeViewModel) {
                 AppsRow(
                     modifier = Modifier.rise(rowsIn), apps = apps, catalog = vm.catalog, onEdit = { editing = it },
                     onAllApps = { vm.showAll = true }, firstFocus = firstApp, onFocus = { backdropPkg = it.packageName },
-                    focusPkg = lastApp, refocus = vm.homeVisible && visibleHistory.isEmpty(),
+                    // The cursor starts on the far-left app: the most recently used.
+                    focusPkg = apps.firstOrNull()?.packageName, refocus = vm.homeVisible && visibleHistory.isEmpty(),
                 )
             }
         }

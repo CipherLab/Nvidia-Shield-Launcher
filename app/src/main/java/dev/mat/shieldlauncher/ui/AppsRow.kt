@@ -83,24 +83,31 @@ fun AppsRow(
             state = listState,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Bottom,
-            // Room above the tiles for the focused one to grow into; below, they run off the bottom of the screen.
+            // Room above the tiles for the focused one to grow into; below, their reflections run off the screen.
             contentPadding = PaddingValues(start = EdgePad, end = EdgePad, top = 14.dp),
         ) {
             itemsIndexed(apps, key = { _, a -> a.packageName }) { i, app ->
-                AppTile(
-                    app, catalog, onClick = { catalog.launch(app.packageName) }, onLongClick = { onEdit(app) },
-                    width = if (i == 0) WideTileW else CapsuleW, height = RowTileH, focusScale = 1.1f, capsule = i != 0,
-                    modifier = Modifier.animateItem()
+                val w = if (i == 0) WideTileW else CapsuleW
+                Reflected(
+                    w,
+                    Modifier.animateItem()
                         // A wider gap after the wide tile, so the first capsule doesn't crowd it.
-                        .then(if (i == 0) Modifier.padding(end = WideGap) else Modifier)
-                        .then(if (i == target && firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier)
-                        .onFocusChanged { if (it.isFocused) onFocus(app) },
-                )
+                        .then(if (i == 0) Modifier.padding(end = WideGap) else Modifier),
+                ) {
+                    AppTile(
+                        app, catalog, onClick = { catalog.launch(app.packageName) }, onLongClick = { onEdit(app) },
+                        width = w, height = RowTileH, focusScale = 1.1f, capsule = i != 0,
+                        modifier = (if (i == target && firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier)
+                            .onFocusChanged { if (it.isFocused) onFocus(app) },
+                    )
+                }
             }
             item(key = "all-apps") {
-                FocusTile(CapsuleW, RowTileH, onClick = onAllApps, focusScale = 1.1f) {
-                    Box(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.all_apps), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                Reflected(CapsuleW) {
+                    FocusTile(CapsuleW, RowTileH, onClick = onAllApps, focusScale = 1.1f) {
+                        Box(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
+                            Text(stringResource(R.string.all_apps), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                        }
                     }
                 }
             }
