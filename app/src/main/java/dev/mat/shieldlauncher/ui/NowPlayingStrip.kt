@@ -43,7 +43,7 @@ fun NowPlayingStrip(np: NowPlaying?, onOpen: () -> Unit, onToggle: () -> Unit, o
             onClick = onOpen,
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(24.dp)),
             colors = ClickableSurfaceDefaults.colors(
-                containerColor = Color(0xFF1A1C21), focusedContainerColor = Color(0xFF2A2D35),
+                containerColor = Color.Transparent, focusedContainerColor = Color(0x33FFFFFF),
                 contentColor = TextPrimary, focusedContentColor = Color.White,
             ),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
@@ -71,8 +71,8 @@ private fun RoundButton(onClick: () -> Unit, content: @Composable () -> Unit) {
         modifier = Modifier.size(44.dp),
         shape = ClickableSurfaceDefaults.shape(CircleShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color(0xFF1A1C21), focusedContainerColor = Color.White,
-            contentColor = TextPrimary, focusedContentColor = Color.Black,
+            containerColor = Color.Transparent, focusedContainerColor = Color(0x33FFFFFF),
+            contentColor = TextPrimary, focusedContentColor = Color.White,
         ),
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
