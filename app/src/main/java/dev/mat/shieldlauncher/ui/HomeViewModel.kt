@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Dispatchers
 import dev.mat.shieldlauncher.apps.UsageSnapshot
 import dev.mat.shieldlauncher.apps.UsageRepository
@@ -55,6 +56,9 @@ const val PLEX_ENABLED = false
 
 /** How long home waits without input before going to idle mode. */
 const val IDLE_AFTER_MS = 2 * 60_000L
+
+/** How long a closed music app gets to start playing before it's opened instead. */
+private const val RESUME_WAIT_MS = 7_000L
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val catalog = AppCatalog(app)
@@ -159,9 +163,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         refreshPlex()
     }
 
-    /** Music only: a show that was just left goes to the Continue card, without play/next buttons. */
-    val nowPlaying: StateFlow<NowPlaying?> = nowPlayingRepo.state
-        .map { np -> np?.takeIf { launcher.isMusicApp(it.packageName) } }
+    /** Music that's playing or paused, else the last song heard. Shows go to the Continue card instead. */
+    val nowPlaying: StateFlow<NowPlaying?> = combine(nowPlayingRepo.state, launcher.musicMemory.last) { live, last -> live ?: last }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
@@ -183,6 +186,21 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refreshPlex() { if (PLEX_ENABLED) continueRepo.refresh() }
+
+    fun toggleMusic() {
+        val np = nowPlaying.value ?: return
+        if (np.live) { nowPlayingRepo.togglePlayPause(); return }
+        nowPlayingRepo.resumeClosed(np.packageName)
+        viewModelScope.launch {
+            // If the app doesn't pick up on its own, open it.
+            // Spotify loads the song but can sit at "buffering" until it's opened, so only sound counts.
+            val started = withTimeoutOrNull(RESUME_WAIT_MS) {
+                while (!nowPlayingRepo.isSounding(np.packageName)) delay(250)
+                true
+            }
+            if (started == null && homeVisible) catalog.launch(np.packageName)
+        }
+    }
 
     fun openNowPlaying() { nowPlaying.value?.let { catalog.launch(it.packageName) } }
 

@@ -9,6 +9,6 @@ import dev.mat.shieldlauncher.LauncherApp
  */
 class MediaListenerService : NotificationListenerService() {
     override fun onListenerConnected() {
-        (application as LauncherApp).nowPlaying.start()
+        (application as LauncherApp).run { nowPlaying.start(); musicMemory }
     }
 }

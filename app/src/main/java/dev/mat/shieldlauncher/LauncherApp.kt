@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.pm.ApplicationInfo
 import dev.mat.shieldlauncher.history.HistoryStore
 import dev.mat.shieldlauncher.history.WatchEntry
+import dev.mat.shieldlauncher.media.MusicMemory
 import dev.mat.shieldlauncher.media.NowPlayingRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +37,7 @@ class LauncherApp : Application() {
     private val resumeLinks = mutableMapOf<String, PendingIntent>()
 
     val nowPlaying by lazy {
-        NowPlayingRepository(this) { snap ->
+        NowPlayingRepository(this, ::isMusicApp) { snap ->
             if (!RECORD_WATCHING || isMusicApp(snap.packageName)) return@NowPlayingRepository
             snap.sessionActivity?.let { resumeLinks["${snap.packageName}/${snap.title}"] = it }
             history.record(
@@ -45,6 +46,9 @@ class LauncherApp : Application() {
             )
         }
     }
+
+    /** The last song, for when the music app has been closed. */
+    val musicMemory by lazy { MusicMemory(this, scope).also { it.follow(nowPlaying.state) } }
 
     /** Best effort: resume the exact show, else open where the app last was, else open the app. */
     fun resume(e: WatchEntry, openApp: (String) -> Unit) {

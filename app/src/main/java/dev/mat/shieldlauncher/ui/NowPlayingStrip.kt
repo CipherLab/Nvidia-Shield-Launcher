@@ -60,7 +60,8 @@ fun NowPlayingStrip(np: NowPlaying?, onOpen: () -> Unit, onToggle: () -> Unit, o
             }
         }
         RoundButton(onToggle) { Text(if (np.isPlaying) "❚❚" else "▶", fontSize = 16.sp) }
-        RoundButton(onNext) { NextIcon(LocalContentColor.current) }
+        // Nothing to skip in until the app has something loaded again.
+        if (np.live) RoundButton(onNext) { NextIcon(LocalContentColor.current) }
     }
 }
 

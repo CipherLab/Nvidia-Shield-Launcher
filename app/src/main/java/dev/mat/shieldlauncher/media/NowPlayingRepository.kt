@@ -2,6 +2,8 @@ package dev.mat.shieldlauncher.media
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.view.KeyEvent
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -18,6 +20,8 @@ data class NowPlaying(
     val artist: String?,
     val art: Bitmap?,
     val isPlaying: Boolean,
+    /** False when it's only remembered: the app has nothing loaded any more. */
+    val live: Boolean = true,
 )
 
 /**
@@ -36,7 +40,12 @@ data class SessionSnapshot(
     val sessionActivity: android.app.PendingIntent?,
 )
 
-class NowPlayingRepository(context: Context, private val onSnapshot: (SessionSnapshot) -> Unit = {}) {
+class NowPlayingRepository(
+    private val context: Context,
+    /** Only music shows in [state]; video sessions are just passed to [onSnapshot]. */
+    private val isMusic: (String) -> Boolean,
+    private val onSnapshot: (SessionSnapshot) -> Unit = {},
+) {
     private val manager = context.getSystemService(MediaSessionManager::class.java)
     private val component = ComponentName(context, MediaListenerService::class.java)
     private val handler = Handler(Looper.getMainLooper())
@@ -121,13 +130,11 @@ class NowPlayingRepository(context: Context, private val onSnapshot: (SessionSna
     private fun update() {
         snapshotAll()
         // Playing, or between tracks: Spotify buffers/skips on "next" and mustn't blink out.
-        val playing = controllers.firstOrNull { PlaybackStates.isActive(it.playbackState?.state) }
-        // A session paused long ago (e.g. Spotify left paused) isn't "now playing".
-        val paused = controllers.firstOrNull {
-            val st = it.playbackState
-            st?.state == PlaybackState.STATE_PAUSED &&
-                android.os.SystemClock.elapsedRealtime() - st.lastPositionUpdateTime < STALE_PAUSE_MS
-        }
+        val music = controllers.filter { isMusic(it.packageName) }
+        val playing = music.firstOrNull { PlaybackStates.isActive(it.playbackState?.state) }
+        // However long ago: home only offers paused music while its app is highlighted.
+        val paused = music.filter { it.playbackState?.state == PlaybackState.STATE_PAUSED }
+            .maxByOrNull { it.playbackState?.lastPositionUpdateTime ?: 0 }
         val c = playing ?: paused
         current = c
         val md = c?.metadata
@@ -135,7 +142,9 @@ class NowPlayingRepository(context: Context, private val onSnapshot: (SessionSna
         val next = if (c == null || title.isNullOrBlank()) null else NowPlaying(
             packageName = c.packageName,
             title = title,
-            artist = md.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST),
+            // Spotify sometimes sends the title again as the artist; better none than that.
+            artist = listOf(MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
+                .firstNotNullOfOrNull { k -> md.getString(k)?.takeIf { it.isNotBlank() && it != title } },
             art = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: md.getBitmap(MediaMetadata.METADATA_KEY_ART),
             isPlaying = c === playing,
         )
@@ -152,7 +161,6 @@ class NowPlayingRepository(context: Context, private val onSnapshot: (SessionSna
     }
 
     companion object {
-        const val STALE_PAUSE_MS = 30 * 60_000L
         const val CLEAR_GRACE_MS = 3_000L
     }
 
@@ -184,5 +192,24 @@ class NowPlayingRepository(context: Context, private val onSnapshot: (SessionSna
         if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause() else c.transportControls.play()
     }
 
+    /** Really playing, not just loading. */
+    fun isSounding(pkg: String): Boolean =
+        controllers.any { it.packageName == pkg && it.playbackState?.state == PlaybackState.STATE_PLAYING }
+
     fun skipNext() { current?.transportControls?.skipToNext() }
+
+    /**
+     * Asks [pkg] to carry on with its last song when it has none loaded: the same "play" button
+     * press Android sends after a restart. The app may ignore it.
+     */
+    fun resumeClosed(pkg: String) {
+        controllers.firstOrNull { it.packageName == pkg }?.let { it.transportControls.play(); return }
+        val press = Intent(Intent.ACTION_MEDIA_BUTTON).setPackage(pkg)
+        val receiver = context.packageManager.queryBroadcastReceivers(press, 0).firstOrNull()?.activityInfo ?: return
+        press.component = ComponentName(receiver.packageName, receiver.name)
+        press.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES or Intent.FLAG_RECEIVER_FOREGROUND)
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            context.sendBroadcast(Intent(press).putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(action, KeyEvent.KEYCODE_MEDIA_PLAY)))
+        }
+    }
 }

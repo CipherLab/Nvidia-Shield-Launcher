@@ -26,6 +26,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -87,8 +88,11 @@ fun HomeScreen(vm: HomeViewModel) {
     val continueCard = remember(history, watchNext, continueRemoved, vm.homeVisible, backdropPkg) {
         backdropPkg?.let { WatchNext.cardFor(it, watchNext, history, continueRemoved, System.currentTimeMillis()) }
     }
-    // Playing music keeps its controls; paused music gives way to the highlighted app's show.
-    val showMusic = nowPlaying != null && (nowPlaying?.isPlaying == true || continueCard == null)
+    // Playing music keeps its controls whatever is highlighted; paused music only shows for its own
+    // app, or while the cursor is on the controls (so pausing doesn't pull them away).
+    var musicFocused by remember { mutableStateOf(false) }
+    val showMusic = nowPlaying?.let { it.isPlaying || it.packageName == backdropPkg || musicFocused } == true
+    LaunchedEffect(showMusic) { if (!showMusic) musicFocused = false }
     var editingCard by remember { mutableStateOf<ContinueCard?>(null) }
     var cardFocused by remember { mutableStateOf(false) }
     val cardArt = rememberCardArt(continueCard, vm.history.artDir)
@@ -119,7 +123,8 @@ fun HomeScreen(vm: HomeViewModel) {
             TopBar(weather, MINNEAPOLIS.name, Modifier.rise(topIn)) {
                 // Music controls, or a show to pick back up.
                 if (showMusic) {
-                    NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause, onNext = vm.nowPlayingRepo::skipNext)
+                    NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm::toggleMusic, onNext = vm.nowPlayingRepo::skipNext,
+                        modifier = Modifier.onFocusChanged { musicFocused = it.hasFocus })
                 } else {
                     continueCard?.let { c ->
                         ContinueStrip(
