@@ -7,8 +7,8 @@ weather and what's playing, with no ads, no "recommended for you" rows and nothi
 
 ## What it does
 
-- **Steam Deck layout.** Artwork fills the top of the screen, and your apps line up along the bottom edge.
-  The app you used most recently is a wide card and the rest are tall capsules.
+- **Steam Deck layout.** Artwork fills the top of the screen, and your apps line up along the bottom,
+  reflected on a glossy floor. The app you used most recently is a wide card and the rest are tall capsules.
 - **Orders itself.** The row sorts by when you last used each app, and the cursor starts on the
   last one. With usage access it counts apps opened any way at all, not just from here.
 - **Deck-style details.** The selected app's name sits over the artwork, with a small caps line under it:
