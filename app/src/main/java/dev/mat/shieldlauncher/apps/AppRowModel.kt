@@ -25,6 +25,16 @@ object AppRowModel {
         return p.picks.filterNot { it in p.hidden }.mapNotNull { byPkg[it] }
     }
 
+    /** How many apps the row shows. */
+    const val ROW_MAX = 7
+
+    /**
+     * The row as shown: the [ROW_MAX] most recent of the visible picks. Older ones stay picked,
+     * so they come back when a newer one is hidden or uninstalled.
+     */
+    fun shownRow(prefs: AppRowPrefs?, installed: List<InstalledApp>, recentAt: Map<String, Long>): List<InstalledApp> =
+        byRecent(visibleRow(prefs, installed), recentAt).take(ROW_MAX)
+
     /** Most recently opened first; apps never opened keep their row order after them. */
     fun byRecent(row: List<InstalledApp>, openedAt: Map<String, Long>): List<InstalledApp> =
         row.withIndex()

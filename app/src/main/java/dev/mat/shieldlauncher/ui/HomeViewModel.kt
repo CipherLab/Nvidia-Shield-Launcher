@@ -70,8 +70,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The row, most recently opened first. */
     val apps: StateFlow<List<InstalledApp>> =
-        combine(rowStore.prefs, installed, openedAt) { prefs, inst, opened ->
-            AppRowModel.byRecent(AppRowModel.visibleRow(prefs, inst), opened)
+        combine(rowStore.prefs, installed, openedAt, rowStore.addedAt) { prefs, inst, opened, added ->
+            AppRowModel.shownRow(prefs, inst, Usage.merge(opened, added))
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val http = defaultHttp()
@@ -192,5 +192,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun openFromAllApps(pkg: String) {
         if (catalog.launch(pkg)) editRow { AppRowModel.opened(it, pkg) }
     }
-    fun addApp(pkg: String) = editRow { AppRowModel.add(it, pkg) }
+    fun addApp(pkg: String) {
+        viewModelScope.launch { rowStore.setAdded(pkg, System.currentTimeMillis()) }
+        editRow { AppRowModel.add(it, pkg) }
+    }
 }

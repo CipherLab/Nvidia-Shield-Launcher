@@ -31,6 +31,16 @@ class AppRowStore(private val context: Context) {
         }
     }
 
+    private val addedKey = stringPreferencesKey("added_at")
+
+    /** When apps were added to the row by hand: counts as recent, so a new one isn't cut off by the limit. */
+    val addedAt: Flow<Map<String, Long>> = context.launcherPrefs.data.catch { emit(emptyPreferences()) }
+        .map { OpenedAt.decode(it[addedKey]) }
+
+    suspend fun setAdded(pkg: String, at: Long) {
+        context.launcherPrefs.edit { it[addedKey] = OpenedAt.encode(OpenedAt.decode(it[addedKey]) + (pkg to at)) }
+    }
+
     suspend fun save(prefs: AppRowPrefs) {
         context.launcherPrefs.edit {
             it[picksKey] = prefs.picks.joinToString("\n")

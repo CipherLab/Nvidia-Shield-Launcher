@@ -52,4 +52,16 @@ class AppRowModelTest {
         assertEquals(AppRowPrefs(listOf("a", "b"), emptySet()), AppRowModel.opened(prefs, "b"))
         assertEquals(AppRowPrefs(listOf("a", "b", "c"), setOf("b")), AppRowModel.opened(prefs, "c"))
     }
+
+    @Test fun rowShowsTheSevenMostRecentAndRefillsWhenOneIsHidden() {
+        val names = ('a'..'i').map { it.toString() } // nine apps; "a" the oldest, "i" the newest
+        val installed = names.map { InstalledApp(it, it) }
+        val at = names.withIndex().associate { (i, n) -> n to i.toLong() }
+        val prefs = AppRowPrefs(names, emptySet())
+        assertEquals(listOf("i", "h", "g", "f", "e", "d", "c"), AppRowModel.shownRow(prefs, installed, at).map { it.packageName })
+        assertEquals(
+            listOf("i", "g", "f", "e", "d", "c", "b"),
+            AppRowModel.shownRow(AppRowModel.hide(prefs, "h"), installed, at).map { it.packageName },
+        )
+    }
 }
