@@ -89,16 +89,18 @@ fun Backdrop(
     }
     // A slow drift and "breathing" zoom on different periods, so it never visibly loops.
     val drift = rememberInfiniteTransition(label = "drift")
-    val t by drift.animateFloat(0f, 1f, infiniteRepeatable(tween(36_000, easing = EaseInOutSine), RepeatMode.Reverse), label = "pan")
-    val z by drift.animateFloat(0f, 1f, infiniteRepeatable(tween(23_000, easing = EaseInOutSine), RepeatMode.Reverse), label = "zoom")
+    val t by drift.animateFloat(0f, 1f, infiniteRepeatable(tween(26_000, easing = EaseInOutSine), RepeatMode.Reverse), label = "pan")
+    val z by drift.animateFloat(0f, 1f, infiniteRepeatable(tween(17_000, easing = EaseInOutSine), RepeatMode.Reverse), label = "zoom")
 
     Box(modifier.fillMaxSize().background(Background)) {
         Box(Modifier.fillMaxWidth().fillMaxHeight(fraction).clipToBounds()) {
             Box(
                 Modifier.fillMaxSize().graphicsLayer {
-                    val scale = 1.04f + 0.06f * z
+                    // Always at least 10% oversize, so drifting 4% either way never shows an edge.
+                    val scale = 1.10f + 0.10f * z
                     scaleX = scale; scaleY = scale
-                    translationX = (t - 0.5f) * size.width * 0.03f
+                    translationX = (t - 0.5f) * size.width * 0.08f
+                    translationY = (0.5f - t) * size.height * 0.05f
                 },
             ) {
                 // The old image stays fully visible underneath while the new one fades in on top,
