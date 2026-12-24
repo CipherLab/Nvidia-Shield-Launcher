@@ -36,7 +36,9 @@ import dev.mat.shieldlauncher.CONTINUE_WATCHING_ENABLED
 import dev.mat.shieldlauncher.apps.InstalledApp
 import dev.mat.shieldlauncher.plex.ContinueItem
 import dev.mat.shieldlauncher.history.WatchEntry
+import dev.mat.shieldlauncher.history.ContinueCard
 import dev.mat.shieldlauncher.history.WatchHistory
+import dev.mat.shieldlauncher.history.WatchNext
 import dev.mat.shieldlauncher.weather.MINNEAPOLIS
 
 
@@ -80,9 +82,12 @@ fun HomeScreen(vm: HomeViewModel) {
     var focusedWatch by remember { mutableStateOf<WatchEntry?>(null) }
     var editingWatch by remember { mutableStateOf<WatchEntry?>(null) }
     // Re-checked each time home comes up, so a show older than a day drops off.
-    val continueCard = remember(history, vm.homeVisible) {
-        WatchHistory.continueCard(history, System.currentTimeMillis())
+    val watchNext by vm.watchNext.collectAsStateWithLifecycle()
+    val continueRemoved by vm.continueRemoved.collectAsStateWithLifecycle()
+    val continueCard = remember(history, watchNext, continueRemoved, vm.homeVisible) {
+        WatchNext.card(watchNext, history, continueRemoved, System.currentTimeMillis())
     }
+    var editingCard by remember { mutableStateOf<ContinueCard?>(null) }
 
     // Each part fades in and rises a little when home comes to the front, staggered: clock,
     // then rows, then now-playing. Hidden instantly on leaving, so returning never blinks.
@@ -111,8 +116,11 @@ fun HomeScreen(vm: HomeViewModel) {
                 if (nowPlaying != null) {
                     NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm.nowPlayingRepo::togglePlayPause, onNext = vm.nowPlayingRepo::skipNext)
                 } else {
-                    continueCard?.let { e ->
-                        ContinueStrip(e, vm.history.artDir, onOpen = { vm.openHistory(e) }, onLongClick = { editingWatch = e })
+                    continueCard?.let { c ->
+                        ContinueStrip(
+                            c, installed.firstOrNull { it.packageName == c.packageName }?.label, vm.history.artDir,
+                            onOpen = { vm.openCard(c) }, onLongClick = { editingCard = c },
+                        )
                     }
                 }
             }
@@ -191,6 +199,17 @@ fun HomeScreen(vm: HomeViewModel) {
     }
 
     if (connecting) ConnectPlexDialog(vm.plexAuth, onToken = vm::signIn, onDone = { connecting = false })
+
+    editingCard?.let { c ->
+        ActionDialog(
+            c.title,
+            listOf(
+                stringResource(R.string.open) to { vm.openCard(c) },
+                stringResource(R.string.remove) to { vm.removeCard(c) },
+            ),
+            onDismiss = { editingCard = null },
+        )
+    }
 
     editingWatch?.let { e ->
         ActionDialog(

@@ -73,17 +73,4 @@ class WatchHistoryTest {
         val h = WatchHistory.record(emptyList(), e("A", 1).copy(subtitle = " "))
         assertEquals(null, h.first().subtitle)
     }
-
-    @Test
-    fun `continue card is the newest show from the last day`() {
-        val now = 10 * day
-        val h = listOf(e("Spy", now - 3_600_000), e("Older", now - 2 * 3_600_000))
-        assertEquals("Spy", WatchHistory.continueCard(h, now)?.title)
-    }
-
-    @Test
-    fun `no continue card after a day`() {
-        val now = 10 * day
-        assertEquals(null, WatchHistory.continueCard(listOf(e("Spy", now - day - 1)), now))
-    }
 }

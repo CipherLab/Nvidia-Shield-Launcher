@@ -19,6 +19,9 @@ weather and what's playing, with no ads, no "recommended for you" rows and nothi
   [Open-Meteo](https://open-meteo.com/), which needs no API key.
 - **Now playing.** Whatever is playing (Spotify, YouTube…) shows up top with play/pause and
   next-track buttons, and its album art becomes the background while it plays.
+- **Continue watching.** When no music is on, the same spot offers the last thing you watched, or
+  the next episode, and opens that exact episode in apps that post to Android TV's Watch next list
+  (Crunchyroll, Disney+, Prime Video…).
 - **Idle mode.** After two minutes without input it fades to a big clock over slowly drifting
   artwork. The text moves around now and then, so nothing burns in, and the first button press
   only wakes the screen.
@@ -46,7 +49,7 @@ adb connect <shield-ip>:5555
 adb -s <shield-ip>:5555 install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Then grant the two permissions it uses. Both are optional and both can be undone:
+Then grant the permissions it uses. All are optional and can be undone:
 
 ```bash
 # Now playing: read media sessions (Spotify etc.)
@@ -54,6 +57,9 @@ adb shell cmd notification allow_listener dev.mat.shieldlauncher/dev.mat.shieldl
 
 # Usage access: see apps however they were opened (ordering, last opened, playtime)
 adb shell appops set dev.mat.shieldlauncher GET_USAGE_STATS allow
+
+# TV listings: read the shared Watch next list (undo with "pm revoke")
+adb shell pm grant dev.mat.shieldlauncher android.permission.READ_TV_LISTINGS
 ```
 
 ### Make it the home screen

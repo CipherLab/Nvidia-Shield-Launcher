@@ -46,15 +46,6 @@ object WatchHistory {
     /** How long the top-right "Continue" card offers the last show. */
     const val CARD_MAX_AGE_MS = 86_400_000L
 
-    /**
-     * The show for the top-right "Continue" card: the newest unfinished one from the last day.
-     */
-    fun continueCard(history: List<WatchEntry>, now: Long): WatchEntry? {
-        val top = history.maxByOrNull { it.lastWatched } ?: return null
-        if (now - top.lastWatched > CARD_MAX_AGE_MS) return null
-        return top
-    }
-
     fun remove(history: List<WatchEntry>, packageName: String, title: String): List<WatchEntry> =
         history.filterNot { it.packageName == packageName && it.title == title }
 
