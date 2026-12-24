@@ -53,7 +53,7 @@ fun ContinueStrip(entry: WatchEntry, artDir: File, onOpen: () -> Unit, onLongCli
         modifier = modifier,
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(24.dp)),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.Transparent, focusedContainerColor = Color(0x33FFFFFF),
+            containerColor = PillColor, focusedContainerColor = PillFocusedColor,
             contentColor = TextPrimary, focusedContentColor = Color.White,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),

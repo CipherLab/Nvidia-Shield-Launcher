@@ -43,7 +43,7 @@ fun NowPlayingStrip(np: NowPlaying?, onOpen: () -> Unit, onToggle: () -> Unit, o
             onClick = onOpen,
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(24.dp)),
             colors = ClickableSurfaceDefaults.colors(
-                containerColor = Color.Transparent, focusedContainerColor = Color(0x33FFFFFF),
+                containerColor = PillColor, focusedContainerColor = PillFocusedColor,
                 contentColor = TextPrimary, focusedContentColor = Color.White,
             ),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
@@ -71,7 +71,7 @@ private fun RoundButton(onClick: () -> Unit, content: @Composable () -> Unit) {
         modifier = Modifier.size(44.dp),
         shape = ClickableSurfaceDefaults.shape(CircleShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.Transparent, focusedContainerColor = Color(0x33FFFFFF),
+            containerColor = PillColor, focusedContainerColor = PillFocusedColor,
             contentColor = TextPrimary, focusedContentColor = Color.White,
         ),
     ) {
@@ -95,3 +95,7 @@ private fun NextIcon(color: Color) {
 /** Marquee for text that overflows: waits, then scrolls slowly, forever. Short text stays still. */
 @OptIn(ExperimentalFoundationApi::class)
 private fun Modifier.scrolling() = basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2500, initialDelayMillis = 2000, velocity = 30.dp)
+
+/** See-through fills for the top-right controls: a dark tint, and a light one when selected. */
+internal val PillColor = Color(0x73101216)
+internal val PillFocusedColor = Color(0x4DFFFFFF)
