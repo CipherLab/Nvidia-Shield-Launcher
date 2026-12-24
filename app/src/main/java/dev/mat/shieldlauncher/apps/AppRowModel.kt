@@ -36,4 +36,8 @@ object AppRowModel {
     /** Adds to the end of the row (or brings a hidden pick back, at the end). */
     fun add(prefs: AppRowPrefs, pkg: String): AppRowPrefs =
         AppRowPrefs(prefs.picks.filterNot { it == pkg } + pkg, prefs.hidden - pkg)
+
+    /** Opened from All apps: joins the row (or comes back to it if hidden); already there, no change. */
+    fun opened(prefs: AppRowPrefs, pkg: String): AppRowPrefs =
+        if (pkg in prefs.picks && pkg !in prefs.hidden) prefs else add(prefs, pkg)
 }

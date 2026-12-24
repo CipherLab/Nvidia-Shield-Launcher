@@ -188,5 +188,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun hideApp(pkg: String) = editRow { AppRowModel.hide(it, pkg) }
+    /** Opens an app from All apps and puts it in the row, where it's now the most recent (far left). */
+    fun openFromAllApps(pkg: String) {
+        if (catalog.launch(pkg)) editRow { AppRowModel.opened(it, pkg) }
+    }
     fun addApp(pkg: String) = editRow { AppRowModel.add(it, pkg) }
 }

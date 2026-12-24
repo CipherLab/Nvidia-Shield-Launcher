@@ -24,7 +24,8 @@ weather and what's playing, with no ads, no "recommended for you" rows and nothi
   only wakes the screen.
 - **Your art.** Drop in backgrounds, capsules and wide tiles per app, or fetch a ready-made set
   from [SteamGridDB](https://www.steamgriddb.com/) (see [Art](#art)).
-- **Stays out of the way.** Long-press a tile to hide it. **All apps** has everything else.
+- **Stays out of the way.** Long-press a tile to hide it. **All apps** has everything else, and
+  opening an app from there adds it to the row.
   The ⚙ button opens Android settings, and Back on home does nothing.
 
 <p align="center"><img src="docs/screenshots/idle.jpg" width="70%" alt="Idle mode"><br><em>Idle mode</em></p>

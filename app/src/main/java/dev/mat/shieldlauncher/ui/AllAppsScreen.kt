@@ -29,6 +29,7 @@ import dev.mat.shieldlauncher.ui.theme.Background
 fun AllAppsScreen(
     apps: List<InstalledApp>,
     catalog: AppCatalog,
+    onOpen: (InstalledApp) -> Unit,
     onAddToRow: (InstalledApp) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -50,7 +51,7 @@ fun AllAppsScreen(
                 Column {
                     AppTile(
                         app, catalog,
-                        onClick = { catalog.launch(app.packageName) },
+                        onClick = { onOpen(app) },
                         onLongClick = { onAddToRow(app) },
                         modifier = if (i == 0) Modifier.focusRequester(first) else Modifier,
                     )

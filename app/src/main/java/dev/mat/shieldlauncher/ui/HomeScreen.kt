@@ -95,7 +95,7 @@ fun HomeScreen(vm: HomeViewModel) {
     fun Modifier.rise(v: Float) = graphicsLayer { alpha = v; translationY = (1f - v) * 24.dp.toPx() }
 
     if (vm.showAll) {
-        AllAppsScreen(installed, vm.catalog, onAddToRow = { adding = it }, onBack = { vm.showAll = false })
+        AllAppsScreen(installed, vm.catalog, onOpen = { vm.openFromAllApps(it.packageName) }, onAddToRow = { adding = it }, onBack = { vm.showAll = false })
     } else {
         // Steam Deck layout: blurred artwork across the top under the clock, then at the bottom the
         // focused app's name and the row on the bottom edge.
@@ -181,7 +181,7 @@ fun HomeScreen(vm: HomeViewModel) {
         ActionDialog(
             app.label,
             listOf(
-                stringResource(R.string.open) to { vm.catalog.launch(app.packageName); Unit },
+                stringResource(R.string.open) to { vm.openFromAllApps(app.packageName) },
                 stringResource(R.string.add_to_row) to { vm.addApp(app.packageName); Unit },
             ),
             onDismiss = { adding = null },

@@ -45,4 +45,11 @@ class AppRowModelTest {
         val out = AppRowModel.byRecent(row, mapOf("c" to 200L, "b" to 100L))
         org.junit.Assert.assertEquals(listOf("c", "b", "a", "d"), out.map { it.packageName })
     }
+
+    @Test fun openingFromAllAppsAddsOrUnhidesButLeavesRowAppsAlone() {
+        val prefs = AppRowPrefs(listOf("a", "b"), setOf("b"))
+        assertEquals(prefs, AppRowModel.opened(prefs, "a"))
+        assertEquals(AppRowPrefs(listOf("a", "b"), emptySet()), AppRowModel.opened(prefs, "b"))
+        assertEquals(AppRowPrefs(listOf("a", "b", "c"), setOf("b")), AppRowModel.opened(prefs, "c"))
+    }
 }
