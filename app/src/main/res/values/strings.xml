@@ -3,7 +3,10 @@
     <string name="row_apps">Apps</string>
     <string name="row_continue">Continue watching</string>
     <string name="all_apps">All apps</string>
-    <string name="hide">Hide from row</string>
+    <string name="move">Move</string>
+    <string name="done">Done</string>
+    <string name="edit_hint_select">Up for options  ·  Back when done</string>
+    <string name="edit_hint_move">◀ ▶ to move  ·  OK to place</string>
     <string name="add_to_row">Add to row</string>
     <string name="open">Open</string>
     <string name="plex_connect_title">Connect Plex</string>

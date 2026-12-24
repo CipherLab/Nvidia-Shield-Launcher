@@ -41,6 +41,13 @@ class AppRowStore(private val context: Context) {
         context.launcherPrefs.edit { it[addedKey] = OpenedAt.encode(OpenedAt.decode(it[addedKey]) + (pkg to at)) }
     }
 
+    private val manualKey = stringPreferencesKey("manual_order")
+
+    val manualOrder: Flow<ManualOrder?> = context.launcherPrefs.data.catch { emit(emptyPreferences()) }
+        .map { ManualOrder.decode(it[manualKey]) }
+
+    suspend fun setManualOrder(order: ManualOrder) { context.launcherPrefs.edit { it[manualKey] = order.encode() } }
+
     suspend fun save(prefs: AppRowPrefs) {
         context.launcherPrefs.edit {
             it[picksKey] = prefs.picks.joinToString("\n")

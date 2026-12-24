@@ -8,6 +8,7 @@ import dev.mat.shieldlauncher.apps.AppRowModel
 import dev.mat.shieldlauncher.apps.AppRowPrefs
 import dev.mat.shieldlauncher.apps.AppRowStore
 import dev.mat.shieldlauncher.apps.InstalledApp
+import dev.mat.shieldlauncher.apps.ManualOrder
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -68,10 +69,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val installed: StateFlow<List<InstalledApp>> =
         catalog.changes().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** Where the owner last moved tiles to; held in memory so quick moves don't wait for the disk. */
+    private val manualOrder = MutableStateFlow<ManualOrder?>(null)
+
     /** The row, most recently opened first. */
     val apps: StateFlow<List<InstalledApp>> =
-        combine(rowStore.prefs, installed, openedAt, rowStore.addedAt) { prefs, inst, opened, added ->
-            AppRowModel.shownRow(prefs, inst, Usage.merge(opened, added))
+        combine(rowStore.prefs, installed, openedAt, rowStore.addedAt, manualOrder) { prefs, inst, opened, added, manual ->
+            AppRowModel.shownRow(prefs, inst, Usage.merge(opened, added), manual)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val http = defaultHttp()
@@ -98,12 +102,15 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Whether the All apps grid is showing; Home always closes it. */
     var showAll by mutableStateOf(false)
 
-    fun onHome() { showAll = false }
+    /** Editing the row (move, remove); leaving or pressing Home ends it. */
+    var rowEdit by mutableStateOf(RowEdit.Off)
+
+    fun onHome() { showAll = false; rowEdit = RowEdit.Off }
 
     /** Whether home is on screen; the rows hide on leaving so returning can fade them in cleanly. */
     var homeVisible by mutableStateOf(false)
 
-    fun onLeftHome() { homeVisible = false; idle = false }
+    fun onLeftHome() { homeVisible = false; idle = false; rowEdit = RowEdit.Off }
 
     /** Idle mode: a big clock over slow artwork after a while with no remote input on home. */
     var idle by mutableStateOf(false)
@@ -137,6 +144,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
+        viewModelScope.launch { rowStore.manualOrder.first()?.let { if (manualOrder.value == null) manualOrder.value = it } }
         viewModelScope.launch {
             while (true) {
                 delay(5_000)
@@ -187,6 +195,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         rowStore.save(change(rowStore.prefs.first() ?: AppRowModel.defaults()))
     }
 
+    /** Moves a tile one place; it stays there until the next app is opened, which goes to the front. */
+    fun moveApp(pkg: String, delta: Int) {
+        val order = AppRowModel.moved(apps.value.map { it.packageName }, pkg, delta)
+        val manual = ManualOrder(System.currentTimeMillis(), order)
+        manualOrder.value = manual
+        viewModelScope.launch { rowStore.setManualOrder(manual) }
+    }
     fun hideApp(pkg: String) = editRow { AppRowModel.hide(it, pkg) }
     /** Opens an app from All apps and puts it in the row, where it's now the most recent (far left). */
     fun openFromAllApps(pkg: String) {

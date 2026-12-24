@@ -1,7 +1,19 @@
 package dev.mat.shieldlauncher.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import dev.mat.shieldlauncher.sound.UiSounds
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +50,8 @@ import dev.mat.shieldlauncher.ui.theme.TextSecondary
 val RowTileH = 150.dp
 val WideTileW = 267.dp
 val CapsuleW = 100.dp
+/** Brightness of the tiles that aren't picked while editing. */
+private const val DIMMED = 0.4f
 /** Extra space after the wide tile, on top of the row's normal spacing. */
 val WideGap = 14.dp
 
@@ -60,13 +74,19 @@ private fun rememberKeepInView(edgePx: Float) = remember(edgePx) {
 fun AppsRow(
     apps: List<InstalledApp>,
     catalog: AppCatalog,
-    onEdit: (InstalledApp) -> Unit,
     onAllApps: () -> Unit,
+    /** Each tile's own focus handle, by package. */
+    tileFocus: (String) -> FocusRequester,
     modifier: Modifier = Modifier,
-    firstFocus: FocusRequester? = null,
     onFocus: (InstalledApp) -> Unit = {},
     focusPkg: String? = null,
     refocus: Boolean = false,
+    edit: RowEdit = RowEdit.Off,
+    /** The tile being edited; it stays bright while the others dim. */
+    picked: String? = null,
+    editButtons: FocusRequester = FocusRequester.Default,
+    onEdit: (RowEdit) -> Unit = {},
+    onMove: (String, Int) -> Unit = { _, _ -> },
 ) {
     val listState = rememberLazyListState()
     // The tile the cursor lands on when home comes up: [focusPkg] (home passes the far-left,
@@ -74,17 +94,60 @@ fun AppsRow(
     val target = apps.indexOfFirst { it.packageName == focusPkg }.coerceAtLeast(0)
     // Each time home comes up, put the cursor on that tile.
     LaunchedEffect(refocus, apps.map { it.packageName }, target) {
-        if (!refocus || apps.isEmpty()) return@LaunchedEffect
+        if (!refocus || apps.isEmpty() || edit != RowEdit.Off) return@LaunchedEffect
         listState.scrollToItem(target)
         withFrameNanos { }
-        runCatching { firstFocus?.requestFocus() }
+        runCatching { tileFocus(apps[target].packageName).requestFocus() }
     }
     val edgePx = with(LocalDensity.current) { EdgePad.toPx() }
+    val order = apps.map { it.packageName }
+    // Moving a tile: the list would otherwise scroll along with whichever tile was first.
+    val lastOrder = remember { arrayOf(order) }
+    SideEffect {
+        if (edit == RowEdit.Move && lastOrder[0] != order) {
+            listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+        }
+        lastOrder[0] = order
+    }
+    // ...and then only as far as it takes to keep the moved tile in view.
+    LaunchedEffect(order) {
+        if (edit != RowEdit.Move) return@LaunchedEffect
+        withFrameNanos { }
+        val info = listState.layoutInfo
+        val tile = info.visibleItemsInfo.firstOrNull { it.key == picked } ?: return@LaunchedEffect
+        val width = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
+        val by = RowScroll.distance((tile.offset - info.viewportStartOffset).toFloat(), tile.size.toFloat(), width, edgePx)
+        if (by != 0f) listState.animateScrollBy(by)
+    }
+    // Entered by holding OK: letting go of that press isn't a click.
+    val armed = remember { booleanArrayOf(false) }
+    fun Modifier.editKeys() = onPreviewKeyEvent { e ->
+        val down = e.type == KeyEventType.KeyDown
+        if (e.isOk && down && e.nativeKeyEvent.repeatCount == 0) armed[0] = true
+        if (edit != RowEdit.Move || picked == null) return@onPreviewKeyEvent false
+        when {
+            e.key == Key.DirectionLeft || e.key == Key.DirectionRight -> {
+                if (down) { UiSounds.moved(); onMove(picked, if (e.key == Key.DirectionLeft) -1 else 1) }
+                true
+            }
+            e.isOk || e.key == Key.DirectionUp || e.key == Key.DirectionDown -> {
+                // Placed on release, so the release doesn't click the tile.
+                if (!down) { UiSounds.selected(); onEdit(RowEdit.Select) }
+                true
+            }
+            else -> false
+        }
+    }
     CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepInView(edgePx)) {
         LazyRow(
             // Coming back down from the top bar lands on the tile you left, not whichever is
             // geometrically closest to the button above.
-            modifier = modifier.focusRestorer { firstFocus ?: FocusRequester.Default },
+            // Not while editing: there the picked tile is asked for by name, and removing one would
+            // otherwise send the cursor back to the tile that's going away.
+            modifier = modifier.editKeys().then(
+                if (edit != RowEdit.Off) Modifier
+                else Modifier.focusRestorer { apps.getOrNull(target)?.let { tileFocus(it.packageName) } ?: FocusRequester.Default },
+            ),
             state = listState,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Bottom,
@@ -93,23 +156,41 @@ fun AppsRow(
         ) {
             itemsIndexed(apps, key = { _, a -> a.packageName }) { i, app ->
                 val w = if (i == 0) WideTileW else CapsuleW
+                val bright by animateFloatAsState(if (edit == RowEdit.Off || app.packageName == picked) 1f else DIMMED, label = "dim")
                 Reflected(
                     w,
-                    Modifier.animateItem()
+                    Modifier.animateItem().graphicsLayer { alpha = bright }
                         // A wider gap after the wide tile, so the first capsule doesn't crowd it.
                         .then(if (i == 0) Modifier.padding(end = WideGap) else Modifier),
                 ) {
                     AppTile(
-                        app, catalog, onClick = { catalog.launch(app.packageName) }, onLongClick = { onEdit(app) },
+                        app, catalog, 
+                        onClick = {
+                            if (edit == RowEdit.Off) catalog.launch(app.packageName)
+                            else if (armed[0]) editButtons.requestFocus()
+                        },
+                        onLongClick = { if (edit == RowEdit.Off) { armed[0] = false; onEdit(RowEdit.Select) } },
                         width = w, height = RowTileH, focusScale = 1.1f, capsule = i != 0,
-                        modifier = (if (i == target && firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier)
+                        modifier = Modifier.focusRequester(tileFocus(app.packageName))
+                            .focusProperties {
+                                if (edit != RowEdit.Off) {
+                                    up = editButtons
+                                    down = FocusRequester.Cancel
+                                    if (i == 0) left = FocusRequester.Cancel
+                                    if (i == apps.lastIndex) right = FocusRequester.Cancel
+                                }
+                            }
                             .onFocusChanged { if (it.isFocused) onFocus(app) },
                     )
                 }
             }
             item(key = "all-apps") {
-                Reflected(CapsuleW) {
-                    FocusTile(CapsuleW, RowTileH, onClick = onAllApps, focusScale = 1.1f) {
+                val bright by animateFloatAsState(if (edit == RowEdit.Off) 1f else DIMMED, label = "dim")
+                Reflected(CapsuleW, Modifier.graphicsLayer { alpha = bright }) {
+                    FocusTile(
+                        CapsuleW, RowTileH, onClick = onAllApps, focusScale = 1.1f,
+                        modifier = Modifier.focusProperties { canFocus = edit == RowEdit.Off },
+                    ) {
                         Box(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
                             Text(stringResource(R.string.all_apps), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
                         }
