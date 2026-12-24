@@ -64,8 +64,8 @@ fun AppsRow(
     refocus: Boolean = false,
 ) {
     val listState = rememberLazyListState()
-    // The tile the cursor lands on: the last app opened (normally the first, as the row is ordered
-    // by last opened), or the first when it isn't in the row.
+    // The tile the cursor lands on when home comes up: [focusPkg] (home passes the far-left,
+    // most recently used app), or the first when it isn't in the row.
     val target = apps.indexOfFirst { it.packageName == focusPkg }.coerceAtLeast(0)
     // Each time home comes up, put the cursor on that tile.
     LaunchedEffect(refocus, apps.map { it.packageName }, target) {

@@ -55,8 +55,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val catalog = AppCatalog(app)
     private val rowStore = AppRowStore(app)
 
-    /** Home puts the cursor back on this app each time it comes up. */
-    val lastApp: StateFlow<String?> = rowStore.lastApp.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val usageRepo = UsageRepository(app)
     /** Android's usage statistics, re-read each time home comes up. */
     val usage = MutableStateFlow(UsageSnapshot())
@@ -141,7 +139,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 if (homeVisible && !showAll && !idle && System.currentTimeMillis() - lastInputAt > IDLE_AFTER_MS) idle = true
             }
         }
-        catalog.onLaunched = { pkg -> viewModelScope.launch { runCatching { rowStore.setLastApp(pkg, System.currentTimeMillis()) } } }
+        catalog.onLaunched = { pkg -> viewModelScope.launch { runCatching { rowStore.setOpened(pkg, System.currentTimeMillis()) } } }
         if (PLEX_ENABLED) viewModelScope.launch {
             session = sessions.get()?.also { plexApi.base = it.base }
             if (session == null) tokens.set(null) // a token without a known server: sign in again
@@ -185,7 +183,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         rowStore.save(change(rowStore.prefs.first() ?: AppRowModel.defaults()))
     }
 
-    fun moveApp(pkg: String, delta: Int) = editRow { AppRowModel.move(it, pkg, delta, installed.value.map { a -> a.packageName }.toSet()) }
     fun hideApp(pkg: String) = editRow { AppRowModel.hide(it, pkg) }
     fun addApp(pkg: String) = editRow { AppRowModel.add(it, pkg) }
 }

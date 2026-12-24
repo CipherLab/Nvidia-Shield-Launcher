@@ -121,3 +121,8 @@ its community; the logos belong to their owners. Weather comes from [Open-Meteo]
 The font is NVIDIA's DIN Pro, which the app reads from the SHIELD's own system fonts.
 
 This project isn't affiliated with NVIDIA, Valve or any of the apps shown.
+
+## License
+
+[MIT](LICENSE): use it, change it, share it. The SteamGridDB art isn't covered; it belongs to its
+creators and the brands shown.

@@ -3,6 +3,9 @@ package dev.mat.shieldlauncher.ui
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.conflate
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.EaseInOutSine
@@ -69,14 +72,18 @@ fun Backdrop(
     var under by remember { mutableStateOf<ImageBitmap?>(null) }
     var over by remember { mutableStateOf<ImageBitmap?>(null) }
     val fadeIn = remember { Animatable(1f) }
-    LaunchedEffect(image) {
-        val next = image ?: return@LaunchedEffect
-        if (next == over) return@LaunchedEffect
-        under = over
-        over = next
-        fadeIn.snapTo(0f)
-        fadeIn.animateTo(1f, tween(450))
-        under = null
+    // Each fade runs to the end before the next starts; skipping quickly across tiles just
+    // fades to the latest one (conflate drops the ones in between). Interrupting a fade halfway
+    // made the half-shown image snap to full strength.
+    LaunchedEffect(Unit) {
+        snapshotFlow { image }.filterNotNull().conflate().collect { next ->
+            if (next == over) return@collect
+            under = over
+            over = next
+            fadeIn.snapTo(0f)
+            fadeIn.animateTo(1f, tween(450))
+            under = null
+        }
     }
     // A slow drift and "breathing" zoom on different periods, so it never visibly loops.
     val drift = rememberInfiniteTransition(label = "drift")
