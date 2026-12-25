@@ -38,6 +38,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
+private val CardW = 200.dp
+private val CardH = 112.dp
+
 @Composable
 fun HistoryRow(
     items: List<WatchEntry>,

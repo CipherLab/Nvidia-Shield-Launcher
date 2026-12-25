@@ -18,6 +18,7 @@ private class MemTokens(var token: String?) : TokenStore {
 
 private class FakeApi(vararg responses: () -> String) : PlexApi {
     override val base = BASE
+    override val machineId = "srv"
     val queue = ArrayDeque(responses.toList())
     val paths = mutableListOf<String>()
     override suspend fun get(path: String, token: String): String {
@@ -63,6 +64,19 @@ class ContinueWatchingRepositoryTest {
         val r = repo(api, MemTokens(TOKEN))
         r.refresh(); runCurrent()
         assertEquals(listOf("/hubs/continueWatching", "/library/onDeck"), api.paths)
-        assertEquals(listOf("202"), (r.state.value as PlexState.Ready).items.map { it.ratingKey })
+        assertEquals(listOf("Paper Moons"), (r.state.value as PlexState.Ready).items.map { it.title })
+    }
+
+    @Test
+    fun `next episode without a time keeps its place and its first-seen time`() = runTest {
+        fun body(second: Long) =
+            """{"MediaContainer":{"Metadata":[{"ratingKey":"1","type":"episode","title":"Next"},{"ratingKey":"2","type":"movie","title":"Old","lastViewedAt":$second}]}}"""
+        var clock = 9_000_000L
+        val api = FakeApi({ body(100) }, { body(100) })
+        val r = ContinueWatchingRepository(api, MemTokens(TOKEN), backgroundScope, now = { clock })
+        r.refresh(); runCurrent()
+        clock += 60_000
+        advanceTimeBy(ContinueWatchingRepository.SOON_MS + 1); runCurrent()
+        assertEquals(listOf(9_000_000L, 100_000L), (r.state.value as PlexState.Ready).items.map { it.engagedAt })
     }
 }

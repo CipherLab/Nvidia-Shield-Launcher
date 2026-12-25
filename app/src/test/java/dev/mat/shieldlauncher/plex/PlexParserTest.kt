@@ -1,64 +1,73 @@
 package dev.mat.shieldlauncher.plex
 
+import dev.mat.shieldlauncher.history.WatchNextEntry
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlexParserTest {
-    private val items = PlexParser.parseHub(fixture("continue_watching.json"), BASE, TOKEN)
+    private val items = PlexParser.parseHub(fixture("continue_watching.json"), BASE, "srv", TOKEN)
+
+    private fun item(key: String) = items.first { it.link.contains("metadata%2F$key&") }
 
     @Test
-    fun `parses episode with progress`() {
-        val ep = items.first { it.ratingKey == "101" }
-        assertEquals(Kind.EPISODE, ep.type)
+    fun `parses episode part-way through`() {
+        val ep = item("101")
+        assertEquals(PLEX_APP, ep.packageName)
         assertEquals("Harbour Lights", ep.title)
-        assertEquals(0.5f, ep.progress)
-        assertEquals(23, ep.minutesLeft)
-        assertEquals("S2 E5 · 23 min left", ep.subtitle)
+        assertEquals("The Lighthouse", ep.episodeTitle)
+        assertEquals(2 to 5, ep.season to ep.episode)
+        assertEquals(1_380_000L, ep.positionMs)
+        assertEquals(false, ep.upNext)
     }
 
     @Test
-    fun `parses movie`() {
-        val m = items.first { it.ratingKey == "202" }
-        assertEquals(Kind.MOVIE, m.type)
+    fun `parses movie with its year`() {
+        val m = item("202")
         assertEquals("Paper Moons", m.title)
-        assertEquals("2023 · 1 h 12 min left", m.subtitle)
+        assertEquals("2023", m.episodeTitle)
+        assertEquals(null, m.season)
     }
 
     @Test
-    fun `next-up episode has zero progress`() {
-        val ep = items.first { it.ratingKey == "103" }
-        assertEquals(0f, ep.progress)
-        assertEquals("S2 E6 · 45 min", ep.subtitle)
+    fun `episode not started is up next`() {
+        assertEquals(true, item("103").upNext)
     }
 
     @Test
     fun `skips non-video types`() {
-        assertEquals(listOf("101", "202", "103"), items.map { it.ratingKey })
+        assertEquals(3, items.size)
     }
 
     @Test
-    fun `missing thumb gives null artUrl`() {
-        assertNull(items.first { it.ratingKey == "103" }.artUrl)
+    fun `link is the one the Plex app builds`() {
+        assertEquals(
+            "plex://watch/video?uri=server%3A%2F%2Fsrv%2Fcom.plexapp.plugins.library%2Flibrary%2Fmetadata%2F101&offset=1380",
+            item("101").link,
+        )
     }
 
     @Test
-    fun `token is in artUrl only as X-Plex-Token query param and base is local`() {
-        val url = items.first { it.ratingKey == "101" }.artUrl!!
-        assertTrue(url, url.startsWith("http://127.0.0.1:32400/photo/:/transcode?"))
-        assertTrue(url, url.endsWith("&X-Plex-Token=tok123"))
-        assertEquals(1, Regex("tok123").findAll(url).count())
-        assertTrue(url, url.contains("width=480&height=270"))
+    fun `last viewed is in milliseconds, 0 when unknown`() {
+        val body = """{"MediaContainer":{"Metadata":[{"ratingKey":"1","type":"movie","title":"A","lastViewedAt":1700000000},{"ratingKey":"2","type":"movie","title":"B"}]}}"""
+        assertEquals(listOf(1_700_000_000_000L, 0L), PlexParser.parseHub(body, BASE, "srv", TOKEN).map { it.engagedAt })
+    }
+
+    @Test
+    fun `token is in artUrl only as X-Plex-Token query param`() {
+        val url = item("101").artUrl!!
+        assertTrue(url, url.startsWith("$BASE/photo/:/transcode?"))
+        assertTrue(url, url.endsWith("&X-Plex-Token=$TOKEN"))
+        assertEquals(1, Regex(TOKEN).findAll(url).count())
     }
 
     @Test
     fun `empty hub yields empty list`() {
-        assertEquals(emptyList<ContinueItem>(), PlexParser.parseHub(fixture("continue_watching_empty.json"), BASE, TOKEN))
+        assertEquals(emptyList<WatchNextEntry>(), PlexParser.parseHub(fixture("continue_watching_empty.json"), BASE, "srv", TOKEN))
     }
 
     @Test
     fun `parses onDeck shape`() {
-        assertEquals(listOf("202"), PlexParser.parseHub(fixture("on_deck.json"), BASE, TOKEN).map { it.ratingKey })
+        assertEquals(listOf("Paper Moons"), PlexParser.parseHub(fixture("on_deck.json"), BASE, "srv", TOKEN).map { it.title })
     }
 }

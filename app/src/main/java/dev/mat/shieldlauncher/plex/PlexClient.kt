@@ -27,6 +27,7 @@ class PlexClient(
     private val http: OkHttpClient,
     private val clientId: String,
     @Volatile override var base: String = LOCAL_PLEX,
+    @Volatile override var machineId: String = "",
 ) : PlexApi {
     override suspend fun get(path: String, token: String): String = withContext(Dispatchers.IO) {
         val req = Request.Builder().url(base + path).apply {

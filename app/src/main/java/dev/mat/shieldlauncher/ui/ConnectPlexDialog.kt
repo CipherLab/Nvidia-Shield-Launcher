@@ -24,7 +24,9 @@ import androidx.tv.material3.Text
 import dev.mat.shieldlauncher.R
 import dev.mat.shieldlauncher.plex.Pin
 import dev.mat.shieldlauncher.plex.PlexAuth
+import dev.mat.shieldlauncher.ui.theme.TextPrimary
 import dev.mat.shieldlauncher.ui.theme.TextSecondary
+import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.delay
 
 /** Shows a plex.tv/link code and waits for the owner to enter it. */
@@ -36,6 +38,7 @@ fun ConnectPlexDialog(
 ) {
     var pin by remember { mutableStateOf<Pin?>(null) }
     var failed by remember { mutableStateOf(false) }
+    var searching by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         while (true) {
             val p = runCatching { auth.createPin() }.getOrNull()
@@ -45,9 +48,11 @@ fun ConnectPlexDialog(
             while (System.currentTimeMillis() < p.expiresAtMillis) {
                 delay(2_000)
                 val token = runCatching { auth.poll(p) }.getOrNull() ?: continue
-                if (runCatching { onToken(token) }.getOrDefault(false)) { onDone(); return@LaunchedEffect }
-                failed = true
-                break
+                // Signed in: from here only the server is missing, so keep this and don't ask for another code.
+                searching = true
+                while (!runCatching { onToken(token) }.getOrDefault(false)) { failed = true; delay(5_000) }
+                onDone()
+                return@LaunchedEffect
             }
         }
     }
@@ -57,13 +62,14 @@ fun ConnectPlexDialog(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.plex_connect_title), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.plex_connect_hint), color = TextSecondary)
+            Text(stringResource(R.string.plex_connect_title), style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+            Text(stringResource(if (searching) R.string.plex_searching else R.string.plex_connect_hint), color = TextSecondary, textAlign = TextAlign.Center)
+            if (!searching)
             Text(
                 pin?.code ?: "····",
-                fontSize = 48.sp, fontWeight = FontWeight.Bold, letterSpacing = 8.sp,
+                color = TextPrimary, fontSize = 48.sp, fontWeight = FontWeight.Bold, letterSpacing = 8.sp,
             )
-            if (failed) Text(stringResource(R.string.plex_connect_failed), color = Color(0xFFFF8A80))
+            if (failed) Text(stringResource(if (searching) R.string.plex_no_server else R.string.plex_connect_failed), color = Color(0xFFFF8A80))
         }
     }
 }

@@ -36,12 +36,10 @@ import dev.mat.shieldlauncher.media.NowPlaying
 import dev.mat.shieldlauncher.media.NowPlayingRepository
 import dev.mat.shieldlauncher.weather.Weather
 import dev.mat.shieldlauncher.weather.WeatherRepository
-import dev.mat.shieldlauncher.plex.ContinueItem
 import dev.mat.shieldlauncher.plex.ContinueWatchingRepository
 import dev.mat.shieldlauncher.plex.DataStoreTokenStore
 import dev.mat.shieldlauncher.plex.PlexAuth
 import dev.mat.shieldlauncher.plex.PlexClient
-import dev.mat.shieldlauncher.plex.PlexLauncher
 import dev.mat.shieldlauncher.plex.PlexState
 import dev.mat.shieldlauncher.plex.PlexSession
 import dev.mat.shieldlauncher.plex.PlexSessionStore
@@ -50,8 +48,6 @@ import dev.mat.shieldlauncher.plex.defaultHttp
 import dev.mat.shieldlauncher.plex.plexClientId
 import kotlinx.coroutines.runBlocking
 
-/** Plex continue-watching is parked until the server's home address is known (owner, 2026-12-20). */
-const val PLEX_ENABLED = false
 
 
 /** How long home waits without input before going to idle mode. */
@@ -91,9 +87,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val sessions = PlexSessionStore(app)
     private val plexApi by lazy { PlexClient(http, clientId) }
     val plexAuth by lazy { PlexAuth(http, clientId) }
-    private val plexLauncher = PlexLauncher(app)
     private val continueRepo by lazy { ContinueWatchingRepository(plexApi, tokens, viewModelScope) }
-    val plex: StateFlow<PlexState> = if (PLEX_ENABLED) continueRepo.state else MutableStateFlow(PlexState.Ready(emptyList()))
+    val plex: StateFlow<PlexState> get() = continueRepo.state
     private var session: PlexSession? = null
     private var rediscovering = false
 
@@ -105,7 +100,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** What apps posted to Android TV's Watch next list, with links to the exact episode. */
     val watchNext: StateFlow<List<WatchNextEntry>> =
-        WatchNextRepository(app).entries.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        // Plex posts nothing there, so its server is asked directly.
+        combine(WatchNextRepository(app).entries, plex) { posted, p -> posted + (p as? PlexState.Ready)?.items.orEmpty() }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val continueRemoved: StateFlow<Map<String, Long>> =
         rowStore.continueRemoved.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
@@ -135,7 +132,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Whether home is on screen; the rows hide on leaving so returning can fade them in cleanly. */
     var homeVisible by mutableStateOf(false)
 
-    fun onLeftHome() { homeVisible = false; idle = false; rowEdit = RowEdit.Off }
+    fun onLeftHome() { homeVisible = false; continueRepo.stop(); idle = false; rowEdit = RowEdit.Off }
 
     /** Idle mode: a big clock over slow artwork after a while with no remote input on home. */
     var idle by mutableStateOf(false)
@@ -176,8 +173,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         catalog.onLaunched = { pkg -> viewModelScope.launch { runCatching { rowStore.setOpened(pkg, System.currentTimeMillis()) } } }
-        if (PLEX_ENABLED) viewModelScope.launch {
-            session = sessions.get()?.also { plexApi.base = it.base }
+        viewModelScope.launch {
+            session = sessions.get()?.also(::use)
+            plexLoaded = true
             if (session == null) tokens.set(null) // a token without a known server: sign in again
             refreshPlex()
             // The server's address can change: look it up again when it's unreachable.
@@ -185,7 +183,18 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun refreshPlex() { if (PLEX_ENABLED) continueRepo.refresh() }
+    private fun use(s: PlexSession) { plexApi.base = s.base; plexApi.machineId = s.machineId }
+
+    /** False until the saved sign-in has been read. */
+    private var plexLoaded = false
+
+    fun refreshPlex() {
+        if (!plexLoaded) return
+        if (session == null) { continueRepo.refresh(); return }
+        // Still unreachable from last time: it may have moved.
+        if (plex.value == PlexState.Unavailable) rediscover()
+        continueRepo.refresh()
+    }
 
     fun toggleMusic() {
         val np = nowPlaying.value ?: return
@@ -211,7 +220,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             runCatching { discoverServer(s.userToken, plexAuth, http, clientId) }.getOrNull()?.let { (found, token) ->
                 if (found.base != s.base) {
-                    sessions.set(found, token); session = found; plexApi.base = found.base; refreshPlex()
+                    sessions.set(found, token); session = found; use(found); continueRepo.refresh()
                 }
             }
             rediscovering = false
@@ -223,12 +232,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val (found, token) = runCatching { discoverServer(userToken, plexAuth, http, clientId) }.getOrNull() ?: return false
         sessions.set(found, token)
         session = found
-        plexApi.base = found.base
-        refreshPlex()
+        use(found)
+        continueRepo.refresh()
         return true
     }
-
-    fun openPlex(item: ContinueItem) = plexLauncher.open(item, session?.machineId)
 
     private fun editRow(change: (AppRowPrefs) -> AppRowPrefs) = viewModelScope.launch {
         rowStore.save(change(rowStore.prefs.first() ?: AppRowModel.defaults()))

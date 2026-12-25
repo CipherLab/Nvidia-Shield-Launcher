@@ -87,6 +87,25 @@ fun ContinueStrip(
     }
 }
 
+/** In the card's place while Plex is highlighted and not connected yet. */
+@Composable
+fun ConnectPlexStrip(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(24.dp)),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = PillColor, focusedContainerColor = PillFocusedColor,
+            contentColor = TextPrimary, focusedContentColor = Color.White,
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
+    ) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Text(stringResource(R.string.plex_connect_title), fontSize = 15.sp, maxLines = 1)
+            Text(stringResource(R.string.plex_card_hint), fontSize = 12.sp, color = TextSecondary, maxLines = 1)
+        }
+    }
+}
+
 /** The episode's picture: the app's own, or one we saved from its player. */
 private fun ContinueCard.art(artDir: File): Any? = artUrl ?: artFile?.let { File(artDir, it) }
 

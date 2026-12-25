@@ -1,5 +1,6 @@
 package dev.mat.shieldlauncher.plex
 
+import dev.mat.shieldlauncher.history.WatchNextEntry
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -10,50 +11,53 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import java.net.URLEncoder
-import kotlin.math.roundToInt
 
 object PlexParser {
     private val json = Json { ignoreUnknownKeys = true }
 
     /** Parses `/hubs/continueWatching` (Hub[].Metadata[]) or `/library/onDeck` (Metadata[]). */
-    fun parseHub(body: String, base: String, token: String): List<ContinueItem> {
+    fun parseHub(body: String, base: String, machineId: String, token: String): List<WatchNextEntry> {
         val container = json.parseToJsonElement(body).jsonObject["MediaContainer"]?.jsonObject ?: return emptyList()
         val metadata = (container["Hub"] as? JsonArray)
             ?.flatMap { (it.jsonObject["Metadata"] as? JsonArray).orEmpty() }
             ?: (container["Metadata"] as? JsonArray).orEmpty()
-        return metadata.mapNotNull { toItem(it.jsonObject, base, token) }
+        return metadata.mapNotNull { toEntry(it.jsonObject, base, machineId, token) }
     }
 
     private fun JsonObject.str(k: String) = this[k]?.jsonPrimitive?.contentOrNull
     private fun JsonObject.long(k: String) = this[k]?.jsonPrimitive?.longOrNull
     private fun JsonObject.int(k: String) = this[k]?.jsonPrimitive?.intOrNull
 
-    private fun toItem(m: JsonObject, base: String, token: String): ContinueItem? {
-        val kind = when (m.str("type")) { "episode" -> Kind.EPISODE; "movie" -> Kind.MOVIE; else -> return null }
+    /**
+     * In the same shape as other apps' Watch next entries, so one card serves them all. An entry
+     * the server has no last-viewed time for (a next episode) has `engagedAt` 0.
+     */
+    private fun toEntry(m: JsonObject, base: String, machineId: String, token: String): WatchNextEntry? {
+        val episode = when (m.str("type")) { "episode" -> true; "movie" -> false; else -> return null }
         val key = m.str("ratingKey") ?: return null
-        val duration = m.long("duration") ?: 0L
+        val title = (if (episode) m.str("grandparentTitle") else null) ?: m.str("title") ?: return null
         val offset = m.long("viewOffset") ?: 0L
-        val progress = if (duration > 0) (offset.toFloat() / duration).coerceIn(0f, 1f) else 0f
-        val minutesLeft = ((duration - offset).coerceAtLeast(0) / 60_000.0).roundToInt()
-        val time = if (offset > 0) "${formatMinutes(minutesLeft)} left" else formatMinutes(minutesLeft)
-        return when (kind) {
-            Kind.EPISODE -> ContinueItem(
-                key, kind,
-                title = m.str("grandparentTitle") ?: m.str("title").orEmpty(),
-                subtitle = "S${m.int("parentIndex") ?: 0} E${m.int("index") ?: 0} · $time",
-                progress = progress, minutesLeft = minutesLeft,
-                artUrl = m.str("grandparentThumb")?.let { photo(base, it, 480, 270, token) },
-                backdropUrl = (m.str("art") ?: m.str("grandparentArt"))?.let { photo(base, it, 1280, 720, token) },
-            )
-            Kind.MOVIE -> ContinueItem(
-                key, kind,
-                title = m.str("title").orEmpty(),
-                subtitle = listOfNotNull(m.int("year")?.toString(), time).joinToString(" · "),
-                progress = progress, minutesLeft = minutesLeft,
-                artUrl = m.str("thumb")?.let { photo(base, it, 480, 270, token) },
-                backdropUrl = m.str("art")?.let { photo(base, it, 1280, 720, token) },
-            )
-        }
+        // An episode's thumb is a still from it; a film's is its poster, so use the wide art.
+        val art = if (episode) m.str("thumb") ?: m.str("art") ?: m.str("grandparentArt") else m.str("art") ?: m.str("thumb")
+        return WatchNextEntry(
+            packageName = PLEX_APP,
+            title = title,
+            episodeTitle = if (episode) m.str("title") else m.int("year")?.toString(),
+            season = if (episode) m.int("parentIndex") else null,
+            episode = if (episode) m.int("index") else null,
+            positionMs = offset,
+            durationMs = m.long("duration") ?: 0L,
+            engagedAt = (m.long("lastViewedAt") ?: 0L) * 1000,
+            upNext = episode && offset == 0L,
+            link = link(machineId, key, offset),
+            artUrl = art?.let { photo(base, it, 1280, 720, token) },
+        )
+    }
+
+    /** The link the Plex app itself builds to play something from where it was left. Its offset is in seconds. */
+    fun link(machineId: String, ratingKey: String, offsetMs: Long): String {
+        val item = "server://$machineId/com.plexapp.plugins.library/library/metadata/$ratingKey"
+        return "plex://watch/video?uri=${URLEncoder.encode(item, "UTF-8")}&offset=${offsetMs / 1000}"
     }
 
     fun formatMinutes(min: Int): String =
