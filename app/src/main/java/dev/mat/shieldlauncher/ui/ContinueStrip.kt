@@ -1,7 +1,5 @@
 package dev.mat.shieldlauncher.ui
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,7 +41,6 @@ import java.io.File
  * The top-right card: the last show watched, or the episode after it. Select opens the exact
  * episode when the app published a link to it, else the app; long-press offers Remove.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ContinueStrip(
     card: ContinueCard, appLabel: String?, artDir: File, onOpen: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier,
@@ -81,9 +78,9 @@ fun ContinueStrip(
                     ContinueCard.Kind.OpenApp -> stringResource(R.string.open_app, appLabel.orEmpty()).trim()
                 }
                 Text(label.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Medium, color = TextSecondary, letterSpacing = 1.sp, maxLines = 1)
-                Text(card.title, maxLines = 1, fontSize = 15.sp, modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2500, initialDelayMillis = 2000, velocity = 30.dp))
+                Text(card.title, maxLines = 1, softWrap = false, fontSize = 15.sp, modifier = Modifier.slowMarquee(card.title))
                 card.detail?.let {
-                    Text(it, maxLines = 1, fontSize = 12.sp, color = TextSecondary, modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2500, initialDelayMillis = 2000, velocity = 30.dp))
+                    Text(it, maxLines = 1, softWrap = false, fontSize = 12.sp, color = TextSecondary, modifier = Modifier.slowMarquee(it))
                 }
             }
         }

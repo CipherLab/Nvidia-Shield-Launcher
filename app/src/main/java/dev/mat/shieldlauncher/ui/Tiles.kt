@@ -1,12 +1,7 @@
 package dev.mat.shieldlauncher.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.EaseInOutSine
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -78,11 +73,6 @@ fun FocusTile(
         if (focused) UiSounds.moved()
         if (focused) { shine.snapTo(0f); shine.animateTo(1f, tween(1300, easing = FastOutSlowInEasing)) }
     }
-    // Outline pulse, only running on the focused tile.
-    val pulse = if (focused) {
-        rememberInfiniteTransition(label = "pulse")
-            .animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = EaseInOutSine), RepeatMode.Reverse), label = "pulse")
-    } else null
     Surface(
         onClick = { UiSounds.selected(); onClick() },
         onLongClick = onLongClick,
@@ -112,10 +102,10 @@ fun FocusTile(
                         ),
                     )
                 }
-                pulse?.let {
+                if (focused) {
                     val stroke = 2.dp.toPx()
                     drawRect(
-                        Color.White.copy(alpha = 0.45f + 0.55f * it.value),
+                        Color.White.copy(alpha = 0.45f + 0.55f * SlowClock.wave(900)),
                         topLeft = Offset(stroke / 2, stroke / 2),
                         size = Size(size.width - stroke, size.height - stroke),
                         style = Stroke(stroke),
@@ -131,9 +121,6 @@ fun AppTile(
     app: InstalledApp, catalog: AppCatalog, onClick: () -> Unit, onLongClick: (() -> Unit)?, modifier: Modifier = Modifier,
     width: Dp = AppTileW, height: Dp = AppTileH, focusScale: Float = 1.08f, capsule: Boolean = false,
 ) {
-    val art by produceState<TileArt?>(null, app.packageName) {
-        value = withContext(Dispatchers.IO) { catalog.tileArt(app.packageName) }
-    }
     // The owner's own art for this tile's shape, if they've added some (assets/art).
     val wide = width > height * 1.2f
     val own by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, app.packageName, capsule, wide) {
@@ -143,6 +130,13 @@ fun AppTile(
                 wide -> catalog.customWide(app.packageName)
                 else -> null
             }?.asImageBitmap()
+        }
+    }
+    // Otherwise the app's banner. Not loaded when it wouldn't be seen.
+    val art by produceState<TileArt?>(null, app.packageName, capsule, wide) {
+        value = withContext(Dispatchers.IO) {
+            val hasOwn = if (capsule) catalog.customCapsule(app.packageName) != null else wide && catalog.customWide(app.packageName) != null
+            if (hasOwn) null else catalog.tileArt(app.packageName)
         }
     }
     FocusTile(width, height, onClick, modifier, onLongClick, focusScale = focusScale) {
