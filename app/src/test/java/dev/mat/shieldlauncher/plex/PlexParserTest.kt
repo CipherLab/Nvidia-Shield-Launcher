@@ -42,7 +42,7 @@ class PlexParserTest {
     @Test
     fun `link is the one the Plex app builds`() {
         assertEquals(
-            "plex://watch/video?uri=server%3A%2F%2Fsrv%2Fcom.plexapp.plugins.library%2Flibrary%2Fmetadata%2F101&offset=1380000",
+            "plex://watch/video?uri=server%3A%2F%2Fsrv%2Fcom.plexapp.plugins.library%2Flibrary%2Fmetadata%2F101&offset=1380",
             item("101").link,
         )
     }

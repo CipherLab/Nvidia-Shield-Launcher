@@ -54,10 +54,10 @@ object PlexParser {
         )
     }
 
-    /** The link the Plex app itself builds to play something from where it was left. */
+    /** The link the Plex app itself builds to play something from where it was left. Its offset is in seconds. */
     fun link(machineId: String, ratingKey: String, offsetMs: Long): String {
         val item = "server://$machineId/com.plexapp.plugins.library/library/metadata/$ratingKey"
-        return "plex://watch/video?uri=${URLEncoder.encode(item, "UTF-8")}&offset=$offsetMs"
+        return "plex://watch/video?uri=${URLEncoder.encode(item, "UTF-8")}&offset=${offsetMs / 1000}"
     }
 
     fun formatMinutes(min: Int): String =
