@@ -118,6 +118,8 @@ fun rememberCardArt(card: ContinueCard?, artDir: File): Bitmap? {
         value = null
         if (data == null) return@produceState
         val request = ImageRequest.Builder(context).data(data).allowHardware(false).build()
-        value = runCatching { SingletonImageLoader.get(context).execute(request).image?.toBitmap() }.getOrNull()
+        // A cancelled load must stop here: carrying on with "no picture" could wipe the one that
+        // replaced it. (Coil reports ordinary failures in its result rather than throwing.)
+        value = SingletonImageLoader.get(context).execute(request).image?.toBitmap()
     }.value
 }
