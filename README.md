@@ -23,6 +23,8 @@ weather and what's playing, with no ads, no "recommended for you" rows and nothi
 - **Continue watching.** When no music is on, the same spot offers the last thing you watched in the highlighted app, or
   the next episode, and opens that exact episode in apps that post to Android TV's Watch next list
   (Crunchyroll, Disney+, Prime Video…).
+  Plex doesn't, so it asks your Plex server instead: highlight Plex, choose **Connect Plex** and
+  enter the code at plex.tv/link once.
 - **Idle mode.** After two minutes without input it fades to a big clock over slowly drifting
   artwork. The text moves around now and then, so nothing burns in, and the first button press
   only wakes the screen.
@@ -120,7 +122,7 @@ single activity that handles the `HOME` intent.
 - `media/`: now playing, from media sessions through a notification listener.
 - `sound/`: the UI clicks, synthesised as WAVs at startup.
 - `weather/`: Open-Meteo.
-- `plex/`: Plex continue-watching. It's parked behind `PLEX_ENABLED` for now.
+- `plex/`: sign-in, finding the server on the home network, and its Continue Watching list.
 
 Run the unit tests with `./gradlew :app:testDebugUnitTest`.
 
