@@ -52,6 +52,8 @@ val WideTileW = 267.dp
 val CapsuleW = 100.dp
 /** Brightness of the tiles that aren't picked while editing. */
 private const val DIMMED = 0.4f
+/** How much the focused tile, and its reflection, grow. */
+private const val GROW = 1.1f
 /** Extra space after the wide tile, on top of the row's normal spacing. */
 val WideGap = 14.dp
 
@@ -158,10 +160,10 @@ fun AppsRow(
                 val w = if (i == 0) WideTileW else CapsuleW
                 val bright by animateFloatAsState(if (edit == RowEdit.Off || app.packageName == picked) 1f else DIMMED, label = "dim")
                 Reflected(
-                    w,
                     Modifier.animateItem().graphicsLayer { alpha = bright }
                         // A wider gap after the wide tile, so the first capsule doesn't crowd it.
                         .then(if (i == 0) Modifier.padding(end = WideGap) else Modifier),
+                    focusScale = GROW,
                 ) {
                     AppTile(
                         app, catalog, 
@@ -170,7 +172,7 @@ fun AppsRow(
                             else if (armed[0]) editButtons.requestFocus()
                         },
                         onLongClick = { if (edit == RowEdit.Off) { armed[0] = false; onEdit(RowEdit.Select) } },
-                        width = w, height = RowTileH, focusScale = 1.1f, capsule = i != 0,
+                        width = w, height = RowTileH, focusScale = 1f, capsule = i != 0,
                         modifier = Modifier.focusRequester(tileFocus(app.packageName))
                             .focusProperties {
                                 if (edit != RowEdit.Off) {
@@ -186,9 +188,9 @@ fun AppsRow(
             }
             item(key = "all-apps") {
                 val bright by animateFloatAsState(if (edit == RowEdit.Off) 1f else DIMMED, label = "dim")
-                Reflected(CapsuleW, Modifier.graphicsLayer { alpha = bright }) {
+                Reflected(Modifier.graphicsLayer { alpha = bright }, focusScale = GROW) {
                     FocusTile(
-                        CapsuleW, RowTileH, onClick = onAllApps, focusScale = 1.1f,
+                        CapsuleW, RowTileH, onClick = onAllApps, focusScale = 1f,
                         modifier = Modifier.focusProperties { canFocus = edit == RowEdit.Off },
                     ) {
                         Box(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {

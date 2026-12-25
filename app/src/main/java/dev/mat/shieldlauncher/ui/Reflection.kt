@@ -1,22 +1,29 @@
 package dev.mat.shieldlauncher.ui
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
@@ -31,18 +38,26 @@ private const val REFLECT_TILT = 25f
 
 /**
  * Draws [content] with an upside-down copy under it that fades out and tilts away. The copy is
- * of the live tile, so its focus grow, outline and shine are mirrored too.
+ * of the live tile, so its outline and shine are mirrored too.
  *
- * All in one draw pass, in order: capture the tile, draw its reflection, then the tile on top
- * (the focused tile grows into the mirror's space, and its outline mustn't be drawn over).
+ * Growing on focus happens here rather than in the tile, so that one size drives both: the
+ * mirror grows with the tile and stays under its bottom edge.
+ *
+ * All in one draw pass, in order: capture the tile, draw its reflection, then the tile on top.
  */
 @Composable
-fun Reflected(@Suppress("UNUSED_PARAMETER") width: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun Reflected(modifier: Modifier = Modifier, focusScale: Float = 1f, content: @Composable () -> Unit) {
     val tile = rememberGraphicsLayer()
     val mirror = rememberGraphicsLayer()
+    var focused by remember { mutableStateOf(false) }
+    // The timing of tv-material's own focus growth, which this replaces.
+    val grow = animateFloatAsState(
+        if (focused) focusScale else 1f,
+        tween(if (focused) 300 else 500, easing = CubicBezierEasing(0f, 0f, 0.2f, 1f)), label = "grow",
+    )
     Column(modifier) {
         Box(
-            Modifier.drawWithContent {
+            Modifier.onFocusChanged { focused = it.hasFocus }.drawWithContent {
                 tile.record { this@drawWithContent.drawContent() }
                 val w = size.width
                 val h = size.height
@@ -62,8 +77,11 @@ fun Reflected(@Suppress("UNUSED_PARAMETER") width: Dp, modifier: Modifier = Modi
                         blendMode = BlendMode.DstIn,
                     )
                 }
-                translate(0f, h + ReflectGap.toPx()) { drawLayer(mirror) }
-                drawLayer(tile)
+                // Both grow from the tile's centre; the gap between them keeps its size.
+                val s = grow.value
+                val top = h / 2 + h * s / 2 + ReflectGap.toPx()
+                withTransform({ translate(0f, top); scale(s, s, pivot = Offset(w / 2, 0f)) }) { drawLayer(mirror) }
+                scale(s) { drawLayer(tile) }
             },
         ) { content() }
         // Room for the mirror, which is drawn by the tile above.
