@@ -45,9 +45,10 @@ weather and what's playing, with no ads, no "recommended for you" rows and nothi
 ## Install
 
 ```bash
-./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
 adb connect <shield-ip>:5555
-adb -s <shield-ip>:5555 install -r app/build/outputs/apk/debug/app-debug.apk
+adb -s <shield-ip>:5555 install -r app/build/outputs/apk/release/app-release.apk
+adb -s <shield-ip>:5555 shell cmd package compile -m speed -f dev.mat.shieldlauncher   # optional: smoother
 ```
 
 Then grant the permissions it uses. All are optional and can be undone:

@@ -26,6 +26,8 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.draw.drawWithContent
+import kotlinx.coroutines.delay
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -45,6 +47,8 @@ import dev.mat.shieldlauncher.weather.MINNEAPOLIS
 
 /** How long after home appears the row may still take a new order. */
 private const val REORDER_WINDOW_MS = 2_000L
+
+private const val IDLE_FADE_MS = 1500
 
 /** How far the row (its reflections) runs off the bottom of the screen. */
 private val BottomBleed = 10.dp
@@ -118,6 +122,11 @@ fun HomeScreen(vm: HomeViewModel) {
         // While music plays, its album art is the background; on the Continue card, the episode's.
         val albumArt = nowPlaying?.takeIf { it.isPlaying }?.art
         val music = albumArt ?: cardArt?.takeIf { cardFocused && !showMusic }
+        SlowClock.Run()
+        // Once idle mode has faded in over it, home isn't drawn at all.
+        var covered by remember { mutableStateOf(false) }
+        LaunchedEffect(vm.idle) { covered = false; if (vm.idle) { delay(IDLE_FADE_MS + 100L); covered = true } }
+        Box(Modifier.fillMaxSize().drawWithContent { if (!covered) drawContent() }) {
         Backdrop(backdropPkg, vm.catalog, music = music, musicDetail = if (albumArt != null) 256 else 420)
         Column(Modifier.fillMaxSize()) {
             TopBar(weather, MINNEAPOLIS.name, Modifier.rise(topIn)) {
@@ -196,8 +205,9 @@ fun HomeScreen(vm: HomeViewModel) {
                 )
             }
         }
+        }
         // Idle mode fades in over everything after a while with no input; any key wakes it.
-        AnimatedVisibility(vm.idle, enter = fadeIn(tween(1500)), exit = fadeOut(tween(350))) {
+        AnimatedVisibility(vm.idle, enter = fadeIn(tween(IDLE_FADE_MS)), exit = fadeOut(tween(350))) {
             AmbientScreen(backdropPkg, vm.catalog, weather, MINNEAPOLIS.name, nowPlaying, music)
         }
         }

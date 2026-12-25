@@ -5,12 +5,18 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
-data class TileArt(val bitmap: Bitmap, val isBanner: Boolean, val accent: Int)
+data class TileArt(val bitmap: Bitmap, val isBanner: Boolean)
+
+/** A focused row tile's height in pixels on the SHIELD (150 dp, grown 10%, at 2 px per dp). */
+private const val TILE_H = 330
+/** The background is blurred at 640 px wide, so this much height is plenty. */
+private const val HERO_MIN_H = 200
 
 /** Installed apps with a TV launch screen, from PackageManager. */
 class AppCatalog(private val context: Context) {
@@ -36,18 +42,15 @@ class AppCatalog(private val context: Context) {
                 ?: pm.getLeanbackLaunchIntentForPackage(pkg)?.let { pm.getActivityBanner(it) }
             val (bmp, isBanner) = if (banner != null) banner.toBitmap(576, 324) to true
             else pm.getApplicationIcon(pkg).toBitmap(128, 128) to false
-            TileArt(bmp, isBanner, accentOf(bmp))
+            TileArt(bmp, isBanner)
         }.getOrNull()
         art?.let { artCache.put(pkg, it) }
         return art
     }
 
-    private val heroCache = android.util.LruCache<String, Bitmap>(32)
-
-    /** The app's banner at its own full resolution (up to 1280 px wide), for the big background. */
+    /** The app's banner at its own full resolution (up to 1280 px wide), for the background, which keeps only its blur. */
     fun heroArt(pkg: String): Bitmap? {
-        heroCache.get(pkg)?.let { return it }
-        val bmp = runCatching {
+        return runCatching {
             val d = pm.getApplicationBanner(pkg)
                 ?: pm.getLeanbackLaunchIntentForPackage(pkg)?.let { pm.getActivityBanner(it) }
                 ?: return null
@@ -56,40 +59,45 @@ class AppCatalog(private val context: Context) {
             val scale = minOf(1f, 1280f / w)
             d.toBitmap((w * scale).toInt(), (h * scale).toInt())
         }.getOrNull()
-        bmp?.let { heroCache.put(pkg, it) }
-        return bmp
     }
 
     private val noCustom = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
+    private val ownTiles = android.util.LruCache<String, Bitmap>(24)
+
     /** The owner's own background art for an app (`assets/art/<package>.jpg`), if any. Off the main thread. */
-    fun customHero(pkg: String): Bitmap? = customArt(pkg, null)
+    fun customHero(pkg: String): Bitmap? = customArt(pkg, HERO_MIN_H)
 
     /** Own art for the tall capsule (`<package>.capsule.jpg`, 2:3), if any. */
-    fun customCapsule(pkg: String): Bitmap? = customArt(pkg, "capsule")
+    fun customCapsule(pkg: String): Bitmap? = ownTile("$pkg.capsule")
 
     /** Own art for the wide first tile (`<package>.wide.jpg`, about 2:1), if any. */
-    fun customWide(pkg: String): Bitmap? = customArt(pkg, "wide")
+    fun customWide(pkg: String): Bitmap? = ownTile("$pkg.wide")
 
-    /** `assets/art/<package>[.<kind>].jpg` (or .png, .webp), up to 1920 px wide. */
-    private fun customArt(pkg: String, kind: String?): Bitmap? {
-        val name = if (kind == null) pkg else "$pkg.$kind"
+    private fun ownTile(name: String): Bitmap? = ownTiles.get(name) ?: customArt(name, TILE_H)?.let { b ->
+        // Exactly as tall as the biggest it's drawn (a focused tile), not the file's own size.
+        val fitted = if (b.height > TILE_H) Bitmap.createScaledBitmap(b, b.width * TILE_H / b.height, TILE_H, true) else b
+        fitted.also { ownTiles.put(name, it) }
+    }
+
+    /** `assets/art/<name>.jpg` (or .png, .webp), decoded no larger than needed to be [minH] px tall. */
+    private fun customArt(name: String, minH: Int): Bitmap? {
         if (name in noCustom) return null
-        heroCache.get("custom:$name")?.let { return it }
         val bmp = listOf("jpg", "jpeg", "png", "webp").firstNotNullOfOrNull { ext ->
-            runCatching { context.assets.open("art/$name.$ext").use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull()
-        }?.let { b -> if (b.width > 1920) Bitmap.createScaledBitmap(b, 1920, b.height * 1920 / b.width, true) else b }
-        if (bmp == null) noCustom += name else heroCache.put("custom:$name", bmp)
+            runCatching {
+                val file = "art/$name.$ext"
+                val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.assets.open(file).use { BitmapFactory.decodeStream(it, null, opts) }
+                var sample = 1
+                while (opts.outHeight / (sample * 2) >= minH) sample *= 2
+                context.assets.open(file).use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+            }.getOrNull()
+        }
+        if (bmp == null) noCustom += name
         return bmp
     }
 
-    fun clearArt() { artCache.evictAll(); heroCache.evictAll(); noCustom.clear() }
-
-    private fun accentOf(b: Bitmap): Int {
-        val small = Bitmap.createScaledBitmap(b, 48, 27, true)
-        val px = IntArray(48 * 27).also { small.getPixels(it, 0, 48, 0, 0, 48, 27) }
-        return dev.mat.shieldlauncher.ui.Accent.of(px)
-    }
+    fun clearArt() { artCache.evictAll(); ownTiles.evictAll(); noCustom.clear() }
 
     /** Told the package of every app this launcher opens, so home can come back to it. */
     var onLaunched: (String) -> Unit = {}

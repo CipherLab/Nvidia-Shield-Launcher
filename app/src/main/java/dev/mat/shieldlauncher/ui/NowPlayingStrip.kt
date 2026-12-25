@@ -1,8 +1,6 @@
 package dev.mat.shieldlauncher.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.basicMarquee
 import androidx.tv.material3.LocalContentColor
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.geometry.Size
@@ -54,8 +52,8 @@ fun NowPlayingStrip(np: NowPlaying?, onOpen: () -> Unit, onToggle: () -> Unit, o
                 } ?: Text("♪", fontSize = 18.sp, modifier = Modifier.padding(start = 10.dp))
                 // Narrow; a title or artist that doesn't fit scrolls slowly instead of being cut off.
                 Column(Modifier.width(170.dp)) {
-                    Text(np.title, maxLines = 1, fontSize = 15.sp, modifier = Modifier.scrolling())
-                    np.artist?.let { Text(it, maxLines = 1, fontSize = 12.sp, color = TextSecondary, modifier = Modifier.scrolling()) }
+                    Text(np.title, maxLines = 1, softWrap = false, fontSize = 15.sp, modifier = Modifier.slowMarquee(np.title))
+                    np.artist?.let { Text(it, maxLines = 1, softWrap = false, fontSize = 12.sp, color = TextSecondary, modifier = Modifier.slowMarquee(it)) }
                 }
             }
         }
@@ -92,10 +90,6 @@ private fun NextIcon(color: Color) {
         drawRect(color, topLeft = Offset(w - w * 0.14f, 0f), size = Size(w * 0.14f, h))
     }
 }
-
-/** Marquee for text that overflows: waits, then scrolls slowly, forever. Short text stays still. */
-@OptIn(ExperimentalFoundationApi::class)
-private fun Modifier.scrolling() = basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2500, initialDelayMillis = 2000, velocity = 30.dp)
 
 /** See-through fills for the top-right controls: a dark tint, and a light one when selected. */
 internal val PillColor = Color(0x73101216)

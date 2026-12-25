@@ -8,11 +8,6 @@ import kotlinx.coroutines.flow.conflate
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.animation.core.EaseInOutSine
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -87,15 +82,14 @@ fun Backdrop(
             under = null
         }
     }
-    // A slow drift and "breathing" zoom on different periods, so it never visibly loops.
-    val drift = rememberInfiniteTransition(label = "drift")
-    val t by drift.animateFloat(0f, 1f, infiniteRepeatable(tween(26_000, easing = EaseInOutSine), RepeatMode.Reverse), label = "pan")
-    val z by drift.animateFloat(0f, 1f, infiniteRepeatable(tween(17_000, easing = EaseInOutSine), RepeatMode.Reverse), label = "zoom")
 
     Box(modifier.fillMaxSize().background(Background)) {
         Box(Modifier.fillMaxWidth().fillMaxHeight(fraction).clipToBounds()) {
             Box(
                 Modifier.fillMaxSize().graphicsLayer {
+                    // A slow drift and "breathing" zoom on different periods, so it never visibly loops.
+                    val t = SlowClock.wave(26_000)
+                    val z = SlowClock.wave(17_000)
                     // Always at least 10% oversize, so drifting 4% either way never shows an edge.
                     val scale = 1.10f + 0.10f * z
                     scaleX = scale; scaleY = scale
