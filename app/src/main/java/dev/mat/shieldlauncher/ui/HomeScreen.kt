@@ -37,7 +37,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mat.shieldlauncher.R
 import dev.mat.shieldlauncher.CONTINUE_WATCHING_ENABLED
 import dev.mat.shieldlauncher.apps.InstalledApp
-import dev.mat.shieldlauncher.plex.ContinueItem
+import dev.mat.shieldlauncher.plex.PLEX_APP
+import dev.mat.shieldlauncher.plex.PlexState
 import dev.mat.shieldlauncher.history.WatchEntry
 import dev.mat.shieldlauncher.history.ContinueCard
 import dev.mat.shieldlauncher.history.WatchHistory
@@ -72,7 +73,6 @@ fun HomeScreen(vm: HomeViewModel) {
     val nowPlaying by vm.nowPlaying.collectAsStateWithLifecycle()
     val plex by vm.plex.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf<InstalledApp?>(null) }
-    var focused by remember { mutableStateOf<ContinueItem?>(null) }
     var connecting by remember { mutableStateOf(false) }
     val tileRequesters = remember { mutableMapOf<String, FocusRequester>() }
     val tileFocus = { pkg: String -> tileRequesters.getOrPut(pkg) { FocusRequester() } }
@@ -134,6 +134,8 @@ fun HomeScreen(vm: HomeViewModel) {
                 if (showMusic) {
                     NowPlayingStrip(nowPlaying, onOpen = vm::openNowPlaying, onToggle = vm::toggleMusic, onNext = vm.nowPlayingRepo::skipNext,
                         modifier = Modifier.onFocusChanged { musicFocused = it.hasFocus })
+                } else if (backdropPkg == PLEX_APP && plex == PlexState.SignedOut) {
+                    ConnectPlexStrip(onClick = { connecting = true })
                 } else {
                     continueCard?.let { c ->
                         ContinueStrip(
@@ -146,10 +148,6 @@ fun HomeScreen(vm: HomeViewModel) {
             Spacer(Modifier.weight(1f))
             // Pushed down so the tiles run off the bottom edge a little.
             Column(Modifier.offset(y = BottomBleed)) {
-                if (PLEX_ENABLED) {
-                    ContinueRow(plex, onOpen = vm::openPlex, onConnect = { connecting = true }, onRetry = vm::refreshPlex, onFocus = { focused = it })
-                    FocusedDetail(focused)
-                }
                 HistoryRow(
                     visibleHistory, vm.history.artDir, vm.catalog,
                     onOpen = vm::openHistory, onEdit = { editingWatch = it },

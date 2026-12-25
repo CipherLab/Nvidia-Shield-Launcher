@@ -29,6 +29,11 @@ object PlexServers {
     private fun JsonObject.str(k: String) = this[k]?.jsonPrimitive?.contentOrNull
     private fun JsonObject.bool(k: String) = this[k]?.jsonPrimitive?.booleanOrNull == true
 
+    /** The server's ID from its `/identity` answer. */
+    fun identity(body: String): String? = runCatching {
+        json.parseToJsonElement(body).jsonObject["MediaContainer"]?.jsonObject?.str("machineIdentifier")
+    }.getOrNull()
+
     /** Servers from plex.tv `/api/v2/resources`, the owner's own first. */
     fun parse(body: String): List<PlexServer> =
         json.parseToJsonElement(body).jsonArray.map { it.jsonObject }
